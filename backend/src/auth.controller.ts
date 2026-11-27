@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req, UseGuards, UnauthorizedException, ConflictException } from '@nestjs/common';
+import { Body, Controller, Post, Req, UseGuards, UnauthorizedException, ConflictException, Optional } from '@nestjs/common';
 import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 import * as bcrypt from 'bcryptjs';
 import { ConfigService } from '@nestjs/config';
@@ -6,13 +6,14 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from './prisma.service';
 import { AuthGuard, CurrentUser } from './auth';
 import { createHash, randomBytes } from 'crypto';
+import { AuthorizationService } from './authorization.service';
 
 class RegisterDto { @IsEmail() email!: string; @IsString() @MinLength(10) password!: string; @IsString() @MinLength(2) name!: string; @IsOptional() @IsString() phone?: string; }
 class LoginDto { @IsEmail() email!: string; @IsString() @MinLength(1) password!: string; }
 
 @Controller('auth')
 export class AuthController {
-  constructor(private prisma: PrismaService, private jwt: JwtService, private config: ConfigService) {}
+  constructor(private prisma: PrismaService, private jwt: JwtService, private config: ConfigService, @Optional() private authorization?: AuthorizationService) {}
   @Post('register') async register(@Body() dto: RegisterDto) {
     const passwordHash = await bcrypt.hash(dto.password, 12);
     try { const user = await this.prisma.user.create({ data: { email: dto.email.toLowerCase(), passwordHash, profile: { create: { name: dto.name, phone: dto.phone } } } }); return this.issue(user.id, user.email, user.role); } catch (error: any) { if (error?.code === 'P2002') throw new ConflictException('An account with this email already exists'); throw error; }
@@ -35,7 +36,11 @@ export class AuthController {
   @UseGuards(AuthGuard)
   @Post('logout') async logout(@Req() req: any) { await this.prisma.session.update({ where: { id: req.sessionId }, data: { revokedAt: new Date() } }); return { loggedOut: true }; }
   @UseGuards(AuthGuard)
-  @Post('me') me(@CurrentUser() user: any) { const { passwordHash, ...safe } = user; return safe; }
+  @Post('me') async me(@CurrentUser() user: any) {
+    const { passwordHash, ...safe } = user;
+    const context = this.authorization ? await this.authorization.getContext(user.id) : null;
+    return { ...safe, memberships: context ? [{ companyId: context.companyId, membershipId: context.membershipId, roles: [...context.roleKeys], permissions: [...context.permissions] }] : [] };
+  }
   private hash(value: string) { return createHash('sha256').update(value).digest('hex'); }
   private async issue(id: string, email: string, role: string) {
     const refreshToken = randomBytes(48).toString('base64url');
@@ -44,6 +49,7 @@ export class AuthController {
     await this.prisma.session.update({ where: { id: session.id }, data: { tokenHash: this.hash(accessToken) } });
     const signedRefresh = await this.jwt.signAsync({ sub: id, sid: session.id, type: 'refresh' }, { secret: this.config.getOrThrow('JWT_REFRESH_SECRET'), expiresIn: '7d' });
     await this.prisma.session.update({ where: { id: session.id }, data: { refreshTokenHash: this.hash(signedRefresh) } });
-    return { accessToken, refreshToken: signedRefresh, expiresIn: 900, role };
+    const authorization = await this.authorization?.getContext(id);
+    return { accessToken, refreshToken: signedRefresh, expiresIn: 900, role, dashboardRole: authorization?.roleKeys.has('ADMIN') ? 'ADMIN' : authorization?.roleKeys.has('MANAGER') ? 'MANAGER' : authorization?.roleKeys.has('DESIGNER') ? 'DESIGNER' : role, permissions: authorization ? [...authorization.permissions] : [] };
   }
 }

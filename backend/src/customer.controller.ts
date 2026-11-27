@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Patch, Post, Param, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Patch, Post, Param, UseGuards } from '@nestjs/common';
 import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { PrismaService } from './prisma.service';
 import { AuthGuard, CurrentUser } from './auth';
@@ -26,9 +26,15 @@ export class CustomerController {
   }
 
   @Patch('profile') profile(@CurrentUser() user: any, @Body() dto: ProfileDto) { return this.prisma.customerProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, ...dto }, update: dto }); }
-  @Post('designs/:id/save') async save(@CurrentUser() user: any, @Param('id') designId: string) { return this.prisma.savedDesign.upsert({ where: { userId_designId: { userId: user.id, designId } }, create: { userId: user.id, designId }, update: {} }); }
+  @Post('designs/:id/save') async save(@CurrentUser() user: any, @Param('id') designId: string) { await this.requireOwnedDesign(user.id, designId); return this.prisma.savedDesign.upsert({ where: { userId_designId: { userId: user.id, designId } }, create: { userId: user.id, designId }, update: {} }); }
   @Delete('designs/:id/save') unsave(@CurrentUser() user: any, @Param('id') designId: string) { return this.prisma.savedDesign.delete({ where: { userId_designId: { userId: user.id, designId } } }); }
-  @Post('modifications') modification(@CurrentUser() user: any, @Body() dto: ModificationDto) { let changes: unknown; try { changes = JSON.parse(dto.changes); } catch { throw new BadRequestException('changes must be valid JSON'); } return this.prisma.designModification.create({ data: { userId: user.id, designId: dto.designId, changes: changes as any } }); }
+  @Post('modifications') async modification(@CurrentUser() user: any, @Body() dto: ModificationDto) { await this.requireOwnedDesign(user.id, dto.designId); let changes: unknown; try { changes = JSON.parse(dto.changes); } catch { throw new BadRequestException('changes must be valid JSON'); } return this.prisma.designModification.create({ data: { userId: user.id, designId: dto.designId, changes: changes as any } }); }
   @Delete('uploads/:id') deleteUpload(@CurrentUser() user: any, @Param('id') id: string) { return this.prisma.roomUpload.delete({ where: { id, userId: user.id } }); }
   @Post('deletion-request') requestDeletion(@CurrentUser() user: any, @Body() dto: DeleteDto) { return this.prisma.accountDeletionRequest.upsert({ where: { userId: user.id }, create: { userId: user.id, reason: dto.reason }, update: { reason: dto.reason, status: 'REQUESTED', requestedAt: new Date() } }); }
+
+  private async requireOwnedDesign(userId: string, designId: string) {
+    const design = await this.prisma.generatedDesign.findFirst({ where: { id: designId, generation: { analysis: { roomUpload: { userId } } } }, select: { id: true } });
+    if (!design) throw new NotFoundException('Design not found');
+    return design;
+  }
 }

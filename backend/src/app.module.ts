@@ -18,6 +18,11 @@ import { ChatController } from './chat.controller';
 import { KnowledgeController } from './knowledge.controller';
 import { AiService } from './ai.service';
 import { CustomerController } from './customer.controller';
+import { AuthorizationService } from './authorization.service';
+import { PermissionGuard } from './authorization';
+import { CompanyController } from './company.controller';
+import { InvitationsController } from './invitations.controller';
+import { InvitationDeliveryService } from './invitation-delivery.service';
 
-@Module({ imports:[ConfigModule.forRoot({isGlobal:true}), ThrottlerModule.forRoot([{ttl:60000,limit:100}]), JwtModule.registerAsync({global:true,inject:[ConfigService],useFactory:(config:ConfigService)=>({secret:config.getOrThrow('JWT_SECRET'),signOptions:{expiresIn:config.get('JWT_EXPIRES_IN','15m')}})})], controllers:[AuthController,ProjectsController,EnquiriesController,UploadsController,BookingsController,CustomerController,AdminController,CatalogueController,AdminWorkflowsController,ChatController,KnowledgeController], providers:[PrismaService,UploadsService,RolesGuard,AiService,{ provide: APP_GUARD, useClass: ThrottlerGuard }] })
+@Module({ imports:[ConfigModule.forRoot({isGlobal:true}), ThrottlerModule.forRoot([{ttl:60000,limit:100}]), JwtModule.registerAsync({global:true,inject:[ConfigService],useFactory:(config:ConfigService)=>({secret:config.getOrThrow('JWT_SECRET'),signOptions:{expiresIn:config.get('JWT_EXPIRES_IN','15m')}})})], controllers:[AuthController,ProjectsController,EnquiriesController,UploadsController,BookingsController,CustomerController,AdminController,CatalogueController,AdminWorkflowsController,ChatController,KnowledgeController,CompanyController,InvitationsController], providers:[PrismaService,UploadsService,RolesGuard,PermissionGuard,AuthorizationService,AiService,InvitationDeliveryService,{ provide: APP_GUARD, useClass: ThrottlerGuard }] })
 export class AppModule {}

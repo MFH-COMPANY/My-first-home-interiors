@@ -3,18 +3,29 @@ import { IsBoolean, IsDateString, IsEmail, IsOptional, IsString, MaxLength, MinL
 import { BookingStatus } from '@prisma/client';
 import { PrismaService } from './prisma.service';
 import { AuthGuard, CurrentUser, Roles, RolesGuard } from './auth';
+import { AuthorizationService } from './authorization.service';
 
 class BookingDto { @IsString() @MinLength(2) name!: string; @IsEmail() email!: string; @IsString() @MinLength(7) phone!: string; @IsDateString() preferredAt!: string; @IsOptional() @IsString() projectId?: string; @IsOptional() @IsString() selectedDesignId?: string; @IsOptional() @IsString() originalRoomUploadId?: string; @IsOptional() @IsString() propertyType?: string; @IsOptional() @IsString() location?: string; @IsOptional() @IsString() @MaxLength(2000) notes?: string; @IsOptional() @IsString() aiConcept?: string; @IsOptional() catalogueRecommendations?: unknown; @IsOptional() @IsString() customerPreferences?: string; @IsOptional() @IsString() budgetInfo?: string; @IsOptional() @IsString() chatSummary?: string; @IsOptional() @IsBoolean() consentToShare?: boolean; }
 class BookingAdminUpdateDto { @IsOptional() @IsString() assignedAdminId?: string; @IsOptional() @IsString() @MaxLength(4000) internalNotes?: string; }
 
 @Controller('bookings')
 export class BookingsController {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService, private authorization?: AuthorizationService) {}
 
   @Post() async create(@Body() dto: BookingDto, @CurrentUser() user?: any) {
     if (dto.consentToShare === false) throw new BadRequestException('Consent is required before sharing your design brief');
     const preferredAt = new Date(dto.preferredAt);
     if (preferredAt <= new Date()) throw new BadRequestException('Booking time must be in the future');
+    if (user?.id) {
+      if (dto.selectedDesignId) {
+        const design = await this.prisma.generatedDesign.findFirst({ where: { id: dto.selectedDesignId, generation: { analysis: { roomUpload: { userId: user.id } } } }, select: { id: true } });
+        if (!design) throw new BadRequestException('Selected design is not owned by this customer');
+      }
+      if (dto.originalRoomUploadId) {
+        const upload = await this.prisma.roomUpload.findFirst({ where: { id: dto.originalRoomUploadId, userId: user.id }, select: { id: true } });
+        if (!upload) throw new BadRequestException('Selected room upload is not owned by this customer');
+      }
+    }
     try {
       const booking = await this.prisma.$transaction(async tx => {
         const conflict = await tx.consultationBooking.findFirst({ where: { preferredAt, status: 'CONFIRMED' } });
@@ -35,8 +46,9 @@ export class BookingsController {
 
   @Get('mine') @UseGuards(AuthGuard) mine(@CurrentUser() user: any) { return this.prisma.consultationBooking.findMany({ where: { userId: user.id }, orderBy: { preferredAt: 'asc' }, include: { project: true } }); }
 
-  @Get() @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') list(@Query('status') status?: BookingStatus) { return this.prisma.consultationBooking.findMany({ where: status ? { status } : undefined, orderBy: { preferredAt: 'asc' }, include: { project: true, assignedAdmin: true } }); }
-  @Patch(':id/status') @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') async status(@Param('id') id: string, @Body('status') status: BookingStatus) {
+  @Get() @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') async list(@CurrentUser() user: any, @Query('status') status?: BookingStatus) { await this.authorization?.requirePermission(user.id, 'bookings.read'); return this.prisma.consultationBooking.findMany({ where: status ? { status } : undefined, orderBy: { preferredAt: 'asc' }, include: { project: true, assignedAdmin: true } }); }
+  @Patch(':id/status') @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') async status(@Param('id') id: string, @Body('status') status: BookingStatus, @CurrentUser() user: any) {
+    await this.authorization?.requirePermission(user.id, 'bookings.update');
     if (!Object.values(BookingStatus).includes(status)) throw new BadRequestException('Invalid booking status');
     if (status === 'CONFIRMED') {
       const booking = await this.prisma.consultationBooking.findUniqueOrThrow({ where: { id } });
@@ -45,10 +57,11 @@ export class BookingsController {
     }
     return this.prisma.consultationBooking.update({ where: { id }, data: { status } });
   }
-  @Patch(':id/reschedule') @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') async reschedule(@Param('id') id: string, @Body('preferredAt') value: string) {
+  @Patch(':id/reschedule') @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') async reschedule(@Param('id') id: string, @Body('preferredAt') value: string, @CurrentUser() user: any) {
+    await this.authorization?.requirePermission(user.id, 'bookings.update');
     if (!value || new Date(value) <= new Date()) throw new BadRequestException('A future preferredAt is required');
     const preferredAt = new Date(value);
     return this.prisma.$transaction(async tx => { const conflict = await tx.consultationBooking.findFirst({ where: { id: { not: id }, preferredAt, status: 'CONFIRMED' } }); if (conflict) throw new BadRequestException('That consultation time is already confirmed'); return tx.consultationBooking.update({ where: { id }, data: { preferredAt, status: 'RESCHEDULED' } }); }, { isolationLevel: 'Serializable' });
   }
-  @Patch(':id') @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') update(@Param('id') id: string, @Body() dto: BookingAdminUpdateDto) { return this.prisma.consultationBooking.update({ where: { id }, data: { assignedAdminId: dto.assignedAdminId, internalNotes: dto.internalNotes }, include: { assignedAdmin: true, project: true } }); }
+  @Patch(':id') @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') async update(@Param('id') id: string, @Body() dto: BookingAdminUpdateDto, @CurrentUser() user: any) { await this.authorization?.requirePermission(user.id, 'bookings.update'); return this.prisma.consultationBooking.update({ where: { id }, data: { assignedAdminId: dto.assignedAdminId, internalNotes: dto.internalNotes }, include: { assignedAdmin: true, project: true } }); }
 }
