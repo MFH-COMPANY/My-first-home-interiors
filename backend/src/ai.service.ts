@@ -37,8 +37,11 @@ export class AiService {
     const terms = query.split(/\s+/).filter(x => x.length > 2).slice(0, 8);
     const search = terms.length ? terms.join(' ') : query;
     const [products, projects] = await Promise.all([
-      this.prisma.catalogueProduct.findMany({ where: { status: 'PUBLISHED', OR: [{ name: { contains: search, mode: 'insensitive' } }, { description: { contains: search, mode: 'insensitive' } }, { sku: { contains: search, mode: 'insensitive' } }] }, include: { images: { orderBy: { sortOrder: 'asc' } }, category: true }, take: 6 }),
-      this.prisma.project.findMany({ where: { status: 'PUBLISHED', OR: [{ name: { contains: search, mode: 'insensitive' } }, { description: { contains: search, mode: 'insensitive' } }, { propertyType: { contains: search, mode: 'insensitive' } }, { designStyle: { contains: search, mode: 'insensitive' } }] }, include: { media: { orderBy: { sortOrder: 'asc' } }, services: true }, take: 4 }),
+      // Retrieval is intentionally limited to explicitly published, public
+      // fields. Never place supplier, internal pricing, customer data, or
+      // unpublished records in model context.
+      this.prisma.catalogueProduct.findMany({ where: { status: 'PUBLISHED', OR: [{ name: { contains: search, mode: 'insensitive' } }, { description: { contains: search, mode: 'insensitive' } }, { sku: { contains: search, mode: 'insensitive' } }] }, select: { id: true, name: true, sku: true, description: true, material: true, colour: true, finish: true, dimensions: true, availability: true, priceCents: true, currency: true, images: { select: { url: true, altText: true }, orderBy: { sortOrder: 'asc' } }, category: { select: { id: true, name: true } } }, take: 6 }),
+      this.prisma.project.findMany({ where: { status: 'PUBLISHED', OR: [{ name: { contains: search, mode: 'insensitive' } }, { description: { contains: search, mode: 'insensitive' } }, { propertyType: { contains: search, mode: 'insensitive' } }, { designStyle: { contains: search, mode: 'insensitive' } }] }, select: { id: true, name: true, slug: true, location: true, propertyType: true, area: true, designStyle: true, description: true, status: true, coverImageUrl: true, media: { select: { kind: true, room: true, url: true, altText: true }, orderBy: { sortOrder: 'asc' } }, services: { select: { id: true, name: true, description: true } } }, take: 4 }),
     ]);
     return { knowledge: chunks, products, projects };
   }

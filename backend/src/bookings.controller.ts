@@ -16,6 +16,9 @@ export class BookingsController {
     if (dto.consentToShare === false) throw new BadRequestException('Consent is required before sharing your design brief');
     const preferredAt = new Date(dto.preferredAt);
     if (preferredAt <= new Date()) throw new BadRequestException('Booking time must be in the future');
+    if (!user?.id && (dto.selectedDesignId || dto.originalRoomUploadId)) {
+      throw new BadRequestException('Authentication is required to attach a design or room upload');
+    }
     if (user?.id) {
       if (dto.selectedDesignId) {
         const design = await this.prisma.generatedDesign.findFirst({ where: { id: dto.selectedDesignId, generation: { analysis: { roomUpload: { userId: user.id } } } }, select: { id: true } });
@@ -25,6 +28,10 @@ export class BookingsController {
         const upload = await this.prisma.roomUpload.findFirst({ where: { id: dto.originalRoomUploadId, userId: user.id }, select: { id: true } });
         if (!upload) throw new BadRequestException('Selected room upload is not owned by this customer');
       }
+    }
+    if (dto.projectId) {
+      const project = await this.prisma.project.findFirst({ where: { id: dto.projectId, status: 'PUBLISHED' }, select: { id: true } });
+      if (!project) throw new BadRequestException('Project is not available for booking');
     }
     try {
       const booking = await this.prisma.$transaction(async tx => {
@@ -46,22 +53,23 @@ export class BookingsController {
 
   @Get('mine') @UseGuards(AuthGuard) mine(@CurrentUser() user: any) { return this.prisma.consultationBooking.findMany({ where: { userId: user.id }, orderBy: { preferredAt: 'asc' }, include: { project: true } }); }
 
-  @Get() @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') async list(@CurrentUser() user: any, @Query('status') status?: BookingStatus) { await this.authorization?.requirePermission(user.id, 'bookings.read'); return this.prisma.consultationBooking.findMany({ where: status ? { status } : undefined, orderBy: { preferredAt: 'asc' }, include: { project: true, assignedAdmin: true } }); }
+  @Get() @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') async list(@CurrentUser() user: any, @Query('status') status?: BookingStatus) { const context = await this.authorization?.requirePermission(user.id, 'bookings.read'); return this.prisma.consultationBooking.findMany({ where: { ...(status ? { status } : {}), assignedAdmin: { is: { user: { memberships: { some: { companyId: context!.companyId, status: 'ACTIVE' } } } } } }, orderBy: { preferredAt: 'asc' }, select: { id: true, userId: true, projectId: true, assignedAdminId: true, name: true, email: true, phone: true, preferredAt: true, propertyType: true, location: true, notes: true, status: true, createdAt: true, updatedAt: true, project: { select: { id: true, name: true, status: true } }, assignedAdmin: { select: { id: true, displayName: true } } } }); }
   @Patch(':id/status') @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') async status(@Param('id') id: string, @Body('status') status: BookingStatus, @CurrentUser() user: any) {
-    await this.authorization?.requirePermission(user.id, 'bookings.update');
+    const context = await this.authorization?.requirePermission(user.id, 'bookings.update');
     if (!Object.values(BookingStatus).includes(status)) throw new BadRequestException('Invalid booking status');
     if (status === 'CONFIRMED') {
-      const booking = await this.prisma.consultationBooking.findUniqueOrThrow({ where: { id } });
+      const booking = await this.prisma.consultationBooking.findFirstOrThrow({ where: { id, assignedAdmin: { is: { user: { memberships: { some: { companyId: context!.companyId, status: 'ACTIVE' } } } } } } });
       const conflict = await this.prisma.consultationBooking.findFirst({ where: { id: { not: id }, preferredAt: booking.preferredAt, status: 'CONFIRMED' } });
       if (conflict) throw new BadRequestException('That consultation time is already confirmed');
     }
+    await this.prisma.consultationBooking.findFirstOrThrow({ where: { id, assignedAdmin: { is: { user: { memberships: { some: { companyId: context!.companyId, status: 'ACTIVE' } } } } } } });
     return this.prisma.consultationBooking.update({ where: { id }, data: { status } });
   }
   @Patch(':id/reschedule') @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') async reschedule(@Param('id') id: string, @Body('preferredAt') value: string, @CurrentUser() user: any) {
-    await this.authorization?.requirePermission(user.id, 'bookings.update');
+    const context = await this.authorization?.requirePermission(user.id, 'bookings.update');
     if (!value || new Date(value) <= new Date()) throw new BadRequestException('A future preferredAt is required');
     const preferredAt = new Date(value);
-    return this.prisma.$transaction(async tx => { const conflict = await tx.consultationBooking.findFirst({ where: { id: { not: id }, preferredAt, status: 'CONFIRMED' } }); if (conflict) throw new BadRequestException('That consultation time is already confirmed'); return tx.consultationBooking.update({ where: { id }, data: { preferredAt, status: 'RESCHEDULED' } }); }, { isolationLevel: 'Serializable' });
+    return this.prisma.$transaction(async tx => { const scoped = await tx.consultationBooking.findFirst({ where: { id, assignedAdmin: { is: { user: { memberships: { some: { companyId: context!.companyId, status: 'ACTIVE' } } } } } } }); if (!scoped) throw new BadRequestException('Booking not found'); const conflict = await tx.consultationBooking.findFirst({ where: { id: { not: id }, preferredAt, status: 'CONFIRMED' } }); if (conflict) throw new BadRequestException('That consultation time is already confirmed'); return tx.consultationBooking.update({ where: { id }, data: { preferredAt, status: 'RESCHEDULED' } }); }, { isolationLevel: 'Serializable' });
   }
-  @Patch(':id') @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') async update(@Param('id') id: string, @Body() dto: BookingAdminUpdateDto, @CurrentUser() user: any) { await this.authorization?.requirePermission(user.id, 'bookings.update'); return this.prisma.consultationBooking.update({ where: { id }, data: { assignedAdminId: dto.assignedAdminId, internalNotes: dto.internalNotes }, include: { assignedAdmin: true, project: true } }); }
+  @Patch(':id') @UseGuards(AuthGuard, RolesGuard) @Roles('ADMIN') async update(@Param('id') id: string, @Body() dto: BookingAdminUpdateDto, @CurrentUser() user: any) { const context = await this.authorization?.requirePermission(user.id, 'bookings.update'); await this.prisma.consultationBooking.findFirstOrThrow({ where: { id, assignedAdmin: { is: { user: { memberships: { some: { companyId: context!.companyId, status: 'ACTIVE' } } } } } }, select: { id: true } }); if (dto.assignedAdminId) await this.prisma.admin.findFirstOrThrow({ where: { id: dto.assignedAdminId, user: { is: { memberships: { some: { companyId: context!.companyId, status: 'ACTIVE' } } } } }, select: { id: true } }); return this.prisma.consultationBooking.update({ where: { id }, data: { assignedAdminId: dto.assignedAdminId, internalNotes: dto.internalNotes }, select: { id: true, assignedAdminId: true, status: true, preferredAt: true, assignedAdmin: { select: { id: true, displayName: true } } } }); }
 }

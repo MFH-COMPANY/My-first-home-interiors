@@ -1,0 +1,19 @@
+# Phase 0 Migration Integrity Matrix
+
+All database-record fields are **PENDING** because no PostgreSQL evidence was supplied.
+
+| Migration | Local/Git source | SHA-256 | Main effects observed | Dependencies | Destructive or risky SQL | Schema comparison | Status |
+|---|---|---|---|---|---|---|---|
+| `0001_init` | Local and Git available | `695ABEC1390B0DBDCA67697B27F3903B37507F496854A3191049C58731DA939E` | Creates initial enums, users/auth, portfolio, catalogue, enquiries, bookings, chats, uploads, AI design chain, knowledge documents, audit log, join tables, indexes, FKs. | Base migration. | No `DROP`, `TRUNCATE`, `DELETE`, or data update observed. Uses `ON DELETE` actions including cascade/set-null/restrict. | Current schema retains these models with later additions. Live comparison pending. | Local source verified; live pending. |
+| `0002_add_testimonials` | Local and Git available | `4614FD09444F82B48D62D946A7D9534413EF2DA07C47EF7930B6666FD4E2D6D1` | Creates `Testimonial`, status/createdAt index, optional project FK. | Requires `0001_init` and `Project`. | No destructive operation observed. | Current schema contains `Testimonial` and its optional `Project` relation. Live comparison pending. | Local source verified; live pending. |
+| `0003_ai_knowledge_pgvector` | Local and Git available | `169194D34125052351DB6BFED8A693D932671E1BD58FA837F17CF10A7EE38A9F` | Enables `vector`, drops an existing `KnowledgeDocument.embedding` if present, creates `KnowledgeChunk`, unique/index/vector index, document FK. | Requires `KnowledgeDocument` from `0001_init`; requires pgvector extension support. | `ALTER TABLE ... DROP COLUMN IF EXISTS "embedding"` can remove a live column if drift exists. Extension/index creation may require DBA privileges/resources. | Current schema has `KnowledgeChunk.embedding Unsupported("vector(1536)")`, relation and indexes. Live extension/index/column state pending. | Elevated review required. |
+| `0004_customer_dashboard` | Local and Git available | `EDE72BFFB5F87B27CB610217C3FA40A2C6C1BEA39CE28671FC280CBE1C09151F` | Adds booking customer/design fields; creates `DesignModification` and `AccountDeletionRequest` plus FKs/indexes. | Requires users, bookings, generated designs from `0001_init`. | No destructive operation observed. | Current schema contains all added fields/models/relations. Live comparison pending. | Local source verified; live pending. |
+| `0005_milestone_1_company_rbac` | Local and Git available in working-tree audit state | `972E4F72DC1AC748B04DCEE4BD2D0C0C1EABDF7FEC712C94E625DEC227CAF175` | Creates company/RBAC/invitation tables; adds nullable project company/designer fields, indexes, and FKs. | Requires `User`, `Project`; later role/permission seed/backfill is separate and must not be assumed applied. | No destructive SQL observed; nullable `Project.companyId` and `ON DELETE SET NULL` do not enforce tenant ownership. | Current schema matches observed additions. Live migration record/backfill state pending. | High-risk live verification required. |
+| `20261125182742_add_design_studio_sessions_and_revisions` | No local/Git source recovered | Not available | Unknown. Do not infer effects from existing AI models. | Unknown ordering/dependencies. | Unknown. | Cannot compare. | Critical unresolved migration. |
+
+## Integrity conclusions
+
+1. Local SQL and current Prisma schema are broadly aligned for the five available migrations, subject to live verification.
+2. `0003` needs special DBA review because its conditional column drop can be destructive against unexpected live drift.
+3. The missing migration prevents proving ordering, live schema completeness, checksum consistency, or whether a future additive migration would conflict.
+4. No existing migration may be executed or edited as part of this investigation.

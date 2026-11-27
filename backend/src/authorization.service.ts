@@ -12,13 +12,19 @@ export type AuthorizationContext = {
 export class AuthorizationService {
   constructor(private prisma: PrismaService) {}
 
-  async getContext(userId: string): Promise<AuthorizationContext | null> {
-    const membership = await this.prisma.staffMembership.findFirst({
+  async getContext(userId: string, requestedCompanyId?: string): Promise<AuthorizationContext | null> {
+    const memberships = await this.prisma.staffMembership.findMany({
       where: { userId, status: 'ACTIVE' },
       include: { assignments: { include: { role: { include: { permissions: { include: { permission: true } } } } } } },
       orderBy: { createdAt: 'asc' },
     });
-    if (!membership) return null;
+    if (!memberships.length) return null;
+    // Never silently choose a tenant for a multi-company user. The caller must
+    // explicitly select one, and the selection must be an active membership.
+    const membership = requestedCompanyId
+      ? memberships.find(candidate => candidate.companyId === requestedCompanyId)
+      : memberships.length === 1 ? memberships[0] : undefined;
+    if (!membership) throw new ForbiddenException('Explicit company context is required');
     const permissions = new Set<string>();
     const roleKeys = new Set<string>();
     for (const assignment of membership.assignments) {
@@ -28,14 +34,14 @@ export class AuthorizationService {
     return { companyId: membership.companyId, membershipId: membership.id, permissions, roleKeys };
   }
 
-  async requireContext(userId: string) {
-    const context = await this.getContext(userId);
+  async requireContext(userId: string, requestedCompanyId?: string) {
+    const context = await this.getContext(userId, requestedCompanyId);
     if (!context) throw new ForbiddenException('Active company membership required');
     return context;
   }
 
-  async requirePermission(userId: string, permission: string) {
-    const context = await this.requireContext(userId);
+  async requirePermission(userId: string, permission: string, requestedCompanyId?: string) {
+    const context = await this.requireContext(userId, requestedCompanyId);
     if (!context.permissions.has(permission)) throw new ForbiddenException('Insufficient permissions');
     return context;
   }

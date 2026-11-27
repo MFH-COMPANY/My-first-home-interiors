@@ -17,4 +17,10 @@ describe('BookingsController', () => {
     await new BookingsController(prisma).create({ name: 'A Customer', email: 'A@EXAMPLE.COM', phone: '9999999999', preferredAt: new Date(Date.now() + 86_400_000).toISOString() }, { id: 'u1' });
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ email: 'a@example.com', userId: 'u1', status: 'REQUESTED' }) }));
   });
+
+  it('rejects anonymous attachment of private design or upload identifiers', async () => {
+    const prisma = {} as any;
+    const controller = new BookingsController(prisma);
+    await expect(controller.create({ name: 'A Customer', email: 'a@example.com', phone: '9999999999', preferredAt: new Date(Date.now() + 86_400_000).toISOString(), selectedDesignId: 'private-design' }, undefined)).rejects.toBeInstanceOf(BadRequestException);
+  });
 });
