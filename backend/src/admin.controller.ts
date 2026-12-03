@@ -36,7 +36,7 @@ export class AdminController {
   @Get('overview') async overview(@CurrentUser() user: any) {
     const context = await this.authorization.requirePermission(user.id, 'projects.read');
     const [totalProjects, publishedProjects, catalogueProducts, enquiries, consultationBookings, aiDesignSessions] = await this.prisma.$transaction([
-      this.prisma.project.count({ where: { companyId: context.companyId } }), this.prisma.project.count({ where: { companyId: context.companyId, status: 'PUBLISHED' } }), this.prisma.catalogueProduct.count(),
+      this.prisma.project.count({ where: { companyId: context.companyId } }), this.prisma.project.count({ where: { companyId: context.companyId, status: 'PUBLISHED' } }), this.prisma.catalogueProduct.count({ where: { companyId: context.companyId } }),
       this.prisma.enquiry.count({ where: { assignedAdmin: { user: { memberships: { some: { companyId: context.companyId, status: 'ACTIVE' } } } } } }), this.prisma.consultationBooking.count({ where: { assignedAdmin: { user: { memberships: { some: { companyId: context.companyId, status: 'ACTIVE' } } } } } }), this.prisma.chatSession.count({ where: { user: { memberships: { some: { companyId: context.companyId, status: 'ACTIVE' } } } } }),
     ]);
     return { totalProjects, publishedProjects, catalogueProducts, enquiries, consultationBookings, aiDesignSessions };
@@ -69,21 +69,22 @@ export class AdminController {
   @Delete('projects/:id') async deleteProject(@Param('id') id: string, @CurrentUser() user: any) { const context = await this.authorization.requirePermission(user.id, 'projects.update'); await this.prisma.project.findFirstOrThrow({ where: { id, companyId: context.companyId } }); const deleted = await this.prisma.project.delete({ where: { id } }); await this.audit(user.id, 'DELETE', 'Project', id); return { id: deleted.id, deleted: true }; }
 
   @Get('catalogue') async catalogue(@CurrentUser() user: any, @Query('search') search?: string, @Query('categoryId') categoryId?: string, @Query('status') status?: string, @Query('page') page = '1', @Query('pageSize') pageSize = '12') {
-    await this.authorization.requirePermission(user.id, 'catalogue.read');
-    const take = Math.min(Math.max(Number(pageSize) || 12, 1), 50); const current = Math.max(Number(page) || 1, 1); const where: any = {};
+    const context = await this.authorization.requirePermission(user.id, 'catalogue.read');
+    const take = Math.min(Math.max(Number(pageSize) || 12, 1), 50); const current = Math.max(Number(page) || 1, 1); const where: any = { companyId: context.companyId };
     if (categoryId) where.categoryId = categoryId; if (status && ['DRAFT', 'PUBLISHED', 'ARCHIVED'].includes(status)) where.status = status;
     if (search) where.OR = [{ name: { contains: search, mode: 'insensitive' } }, { sku: { contains: search, mode: 'insensitive' } }];
-    const [items, total, categories] = await this.prisma.$transaction([this.prisma.catalogueProduct.findMany({ where, take, skip: (current - 1) * take, orderBy: { updatedAt: 'desc' }, include: { category: true, images: { orderBy: { sortOrder: 'asc' } } } }), this.prisma.catalogueProduct.count({ where }), this.prisma.catalogueCategory.findMany({ orderBy: { name: 'asc' } })]);
+    const [items, total, categories] = await this.prisma.$transaction([this.prisma.catalogueProduct.findMany({ where, take, skip: (current - 1) * take, orderBy: { updatedAt: 'desc' }, include: { category: true, images: { orderBy: { sortOrder: 'asc' } } } }), this.prisma.catalogueProduct.count({ where }), this.prisma.catalogueCategory.findMany({ where: { OR: [{ companyId: context.companyId }, { companyId: null }] }, orderBy: { name: 'asc' } })]);
     return { items, total, categories, page: current, pageSize: take };
   }
   @Post('catalogue') async createProduct(@Body() dto: ProductDto, @CurrentUser() user: any) {
     await this.authorization.requirePermission(user.id, 'catalogue.manage');
-    const { images, ...data } = dto as any; const created = await this.prisma.catalogueProduct.create({ data: { ...data, images: images?.length ? { create: images } : undefined }, include: { images: true, category: true } });
+    const context = await this.authorization.requirePermission(user.id, 'catalogue.manage');
+    const { images, ...data } = dto as any; const created = await this.prisma.catalogueProduct.create({ data: { ...data, companyId: context.companyId, images: images?.length ? { create: images } : undefined }, include: { images: true, category: true } });
     await this.audit(user.id, 'CREATE', 'CatalogueProduct', created.id); return created;
   }
   @Patch('catalogue/:id') async updateProduct(@Param('id') id: string, @Body() dto: Partial<ProductDto>, @CurrentUser() user: any) {
-    await this.authorization.requirePermission(user.id, 'catalogue.manage');
-    await this.prisma.catalogueProduct.findUniqueOrThrow({ where: { id }, select: { id: true } });
+    const context = await this.authorization.requirePermission(user.id, 'catalogue.manage');
+    await this.prisma.catalogueProduct.findFirstOrThrow({ where: { id, companyId: context.companyId }, select: { id: true } });
     const { images, ...data } = dto as any; const updated = await this.prisma.catalogueProduct.update({ where: { id }, data: { ...data, images: images ? { deleteMany: {}, create: images } : undefined }, include: { images: true, category: true } });
     await this.audit(user.id, 'UPDATE', 'CatalogueProduct', id, { status: data.status }); return updated;
   }

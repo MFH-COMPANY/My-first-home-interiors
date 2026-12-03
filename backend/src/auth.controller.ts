@@ -59,6 +59,6 @@ export class AuthController {
     const signedRefresh = await this.jwt.signAsync({ sub: id, sid: session.id, type: 'refresh' }, { secret: this.config.getOrThrow('JWT_REFRESH_SECRET'), expiresIn: '7d' });
     await this.prisma.session.update({ where: { id: session.id }, data: { refreshTokenHash: this.hash(signedRefresh) } });
     const authorization = await this.authorization?.getContext(id);
-    return { accessToken, refreshToken: signedRefresh, expiresIn: 900, role, dashboardRole: authorization?.roleKeys.has('ADMIN') ? 'ADMIN' : authorization?.roleKeys.has('MANAGER') ? 'MANAGER' : authorization?.roleKeys.has('DESIGNER') ? 'DESIGNER' : role, permissions: authorization ? [...authorization.permissions] : [] };
+    return { accessToken, refreshToken: signedRefresh, expiresIn: 900, role, dashboardRole: authorization?.roleKeys.has('ADMIN') ? 'ADMIN' : authorization?.roleKeys.has('OWNER') ? 'OWNER' : authorization?.roleKeys.has('MANAGER') ? 'MANAGER' : authorization?.roleKeys.has('VENDOR') ? 'VENDOR' : authorization?.roleKeys.has('SITE_ENGINEER') ? 'SITE_ENGINEER' : authorization?.roleKeys.has('DESIGNER') ? 'DESIGNER' : authorization?.roleKeys.has('CLIENT') ? 'CLIENT' : role, permissions: authorization ? [...authorization.permissions] : [] };
   }
 }

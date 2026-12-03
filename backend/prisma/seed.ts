@@ -19,6 +19,7 @@ const permissions = [
   ['vendor.updates.write', 'Submit vendor delivery updates'], ['site.reports.write', 'Submit site reports'],
   ['site.materials.receive', 'Record received and damaged quantities'], ['site.attendance.write', 'Submit attendance and wage information'],
   ['design.manage.assigned', 'Manage assigned design work'], ['client.projects.read', 'Read confirmed published client projects'],
+  ['vendors.read', 'Read company vendor relationships'], ['vendors.invite', 'Invite vendors'], ['vendors.verify', 'Verify vendor relationships'], ['vendors.manage', 'Suspend or reactivate vendors'], ['vendors.approve', 'Review vendor catalogue submissions'],
   ['client.costs.read', 'Read approved client-facing costs'],
 ];
 const rolePermissions: Record<string, string[]> = {
@@ -27,17 +28,17 @@ const rolePermissions: Record<string, string[]> = {
   // legacy User.role value never creates a company membership automatically.
   ADMIN: permissions.map(([key]) => key),
   OWNER: permissions.map(([key]) => key),
-  MANAGER: ['company.read', 'staff.read', 'roles.read', 'projects.read', 'projects.read.assigned', 'projects.update', 'staff.assign', 'catalogue.read', 'enquiries.read', 'enquiries.update', 'bookings.read', 'bookings.update', 'procurement.approve', 'quotation.create'],
+  MANAGER: ['company.read', 'staff.read', 'roles.read', 'projects.read', 'projects.read.assigned', 'projects.update', 'staff.assign', 'catalogue.read', 'catalogue.manage', 'vendors.read', 'vendors.invite', 'vendors.verify', 'vendors.manage', 'vendors.approve', 'enquiries.read', 'enquiries.update', 'bookings.read', 'bookings.update', 'procurement.approve', 'quotation.create'],
   VENDOR: ['vendor.orders.read', 'vendor.updates.write'],
-  SITE_ENGINEER: ['projects.read.assigned', 'site.reports.write', 'procurement.request', 'site.materials.receive', 'site.attendance.write'],
-  DESIGNER: ['projects.read.assigned', 'design.manage.assigned'],
+  SITE_ENGINEER: ['projects.read.assigned', 'site.reports.write', 'procurement.request', 'site.materials.receive', 'site.attendance.write', 'catalogue.read'],
+  DESIGNER: ['projects.read.assigned', 'design.manage.assigned', 'catalogue.read'],
   CLIENT: ['client.projects.read', 'client.costs.read'],
   CUSTOMER: [],
 };
 
 async function main() {
-  for (const name of categories) await prisma.catalogueCategory.upsert({ where: { name }, update: {}, create: { name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-') } });
-  const furniture = await prisma.catalogueCategory.findUniqueOrThrow({ where: { name: 'Sofas' } });
+  for (const name of categories) { const existing = await prisma.catalogueCategory.findFirst({ where: { companyId: null, name } }); if (!existing) await prisma.catalogueCategory.create({ data: { name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-') } }); }
+  const furniture = await prisma.catalogueCategory.findFirstOrThrow({ where: { companyId: null, name: 'Sofas' } });
   await prisma.catalogueProduct.upsert({ where: { sku: 'SAMPLE-VERIFY-001' }, update: {}, create: { categoryId: furniture.id, name: 'SAMPLE — Owner verification required', sku: 'SAMPLE-VERIFY-001', description: 'Placeholder catalogue record. Replace with verified company product information before publishing.', status: 'DRAFT', tags: ['sample', 'unverified'] } });
   for (const [key, description] of permissions) await prisma.permission.upsert({ where: { key }, update: { description }, create: { key, description } });
   for (const [key, name] of [['ADMIN', 'Administrator'], ['OWNER', 'Owner'], ['MANAGER', 'Manager'], ['VENDOR', 'Vendor'], ['SITE_ENGINEER', 'Site Engineer'], ['DESIGNER', 'Designer'], ['CLIENT', 'Client'], ['CUSTOMER', 'Customer']] as const) {

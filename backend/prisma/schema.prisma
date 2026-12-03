@@ -59,6 +59,39 @@ enum UploadKind {
   KNOWLEDGE_ASSET
 }
 
+enum CatalogueVisibility {
+  COMPANY_ONLY
+  PUBLIC
+  ARCHIVED
+}
+
+enum VendorVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum VendorSubmissionStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum VendorInvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  RETRYING
+}
+
 enum JobStatus {
   QUEUED
   PROCESSING
@@ -173,6 +206,11 @@ model Company {
   siteReports         SiteReport[]
   wageRecords         WageRecord[]
   deliveryProjects    DeliveryProject[]
+  catalogueCategories CatalogueCategory[]
+  catalogueProducts   CatalogueProduct[]
+  vendorSubmissions   VendorProductSubmission[]
+  vendorInvitations   VendorInvitation[]
+  vendorPayments      VendorPayment[]
 }
 
 model StaffMembership {
@@ -201,10 +239,26 @@ model VendorProfile {
   legalName      String
   contactEmail   String?
   phone          String?
+  addressLine1   String?
+  addressLine2   String?
+  city           String?
+  state          String?
+  postalCode     String?
+  country        String?                   @default("IN")
+  taxId          String?
+  registrationId String?
+  businessDocuments Json?
+  verificationStatus VendorVerificationStatus @default(PENDING)
+  isActive       Boolean                   @default(true)
   createdAt      DateTime                  @default(now())
   updatedAt      DateTime                  @updatedAt
   memberships    VendorCompanyMembership[]
   purchaseOrders PurchaseOrder[]
+  categories     VendorCategory[]
+  submissions    VendorProductSubmission[]
+  suppliedProducts CatalogueProduct[]
+  invitations VendorInvitation[]
+  payments VendorPayment[]
 }
 
 model VendorCompanyMembership {
@@ -216,9 +270,41 @@ model VendorCompanyMembership {
   company   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
   vendor    VendorProfile    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   user      User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  verificationStatus VendorVerificationStatus @default(PENDING)
+  invitedAt DateTime @default(now())
+  verifiedAt DateTime?
+  verifiedByUserId String?
 
   @@unique([companyId, vendorId])
   @@index([userId, status])
+  @@index([companyId, status, verificationStatus])
+}
+
+model VendorInvitation {
+  id String @id @default(cuid())
+  companyId String
+  vendorId String
+  email String
+  tokenHash String @unique
+  status VendorInvitationStatus @default(PENDING)
+  expiresAt DateTime
+  acceptedAt DateTime?
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vendor VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  @@index([companyId, email, status])
+  @@index([expiresAt, status])
+}
+
+model VendorCategory {
+  id String @id @default(cuid())
+  vendorId String
+  categoryId String
+  vendor VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  category CatalogueCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  @@unique([vendorId, categoryId])
+  @@index([categoryId])
 }
 
 model ProjectAssignment {
@@ -365,6 +451,7 @@ model Project {
   siteReports            SiteReport[]
   wageRecords            WageRecord[]
   quotations             Quotation[]
+  catalogueSelections    ProjectCatalogueSelection[]
 
   @@index([status, propertyType])
   @@index([designStyle])
@@ -382,10 +469,12 @@ model ProcurementRequest {
   description       String
   quantity          Int
   approvedByUserId  String?
+  catalogueProductId String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   company           Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   project           Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  catalogueProduct  CatalogueProduct? @relation(fields: [catalogueProductId], references: [id], onDelete: SetNull)
 
   @@index([companyId, status])
 }
@@ -602,14 +691,22 @@ model ProjectMedia {
 
 model CatalogueCategory {
   id       String             @id @default(cuid())
-  name     String             @unique
-  slug     String             @unique
+  companyId String?
+  name     String
+  slug     String
   products CatalogueProduct[]
+  company Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vendorCategories VendorCategory[]
+  @@unique([companyId, name])
+  @@unique([companyId, slug])
+  @@index([companyId, name])
 }
 
 model CatalogueProduct {
   id           String                  @id @default(cuid())
+  companyId    String?
   categoryId   String
+  subcategory  String?
   name         String
   sku          String                  @unique
   description  String
@@ -619,18 +716,38 @@ model CatalogueProduct {
   dimensions   String?
   availability String?
   supplier     String?
+  supplierVendorId String?
+  brand        String?
+  manufacturer String?
+  style String?
+  specifications Json?
+  dimensionsUnit String?
   tags         Json?
   priceCents   Int?
+  baseCostCents Int?
+  sellingPriceCents Int?
+  taxClassification String?
+  stockQuantity Int?
+  stockUnit    String?
+  visibility   CatalogueVisibility @default(COMPANY_ONLY)
   currency     String                  @default("INR")
   status       PublicationStatus       @default(DRAFT)
   createdAt    DateTime                @default(now())
   updatedAt    DateTime                @updatedAt
   category     CatalogueCategory       @relation(fields: [categoryId], references: [id])
+  company      Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  supplierVendor VendorProfile? @relation(fields: [supplierVendorId], references: [id], onDelete: SetNull)
   materials    Material[]
   designs      DesignProduct[]
   images       CatalogueProductImage[]
+  submissions  VendorProductSubmission[]
+  projectSelections ProjectCatalogueSelection[]
+  procurementRequests ProcurementRequest[]
 
   @@index([categoryId, status])
+  @@index([companyId, visibility, status])
+  @@index([supplierVendorId])
+  @@unique([companyId, sku])
 }
 
 model CatalogueProductImage {
@@ -654,6 +771,103 @@ model Material {
   createdAt   DateTime           @default(now())
 
   @@index([type])
+}
+
+model VendorProductSubmission {
+  id String @id @default(cuid())
+  companyId String
+  vendorId String
+  productId String?
+  name String
+  sku String
+  specifications Json?
+  availability String?
+  stockQuantity Int?
+  offeredPriceCents Int?
+  minimumOrderQuantity Int?
+  estimatedDeliveryDays Int?
+  status VendorSubmissionStatus @default(PENDING_REVIEW)
+  reviewNote String?
+  reviewedAt DateTime?
+  reviewedByUserId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vendor VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  product CatalogueProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  images VendorProductSubmissionImage[]
+  priceChanges VendorProductPriceChange[]
+  @@index([companyId, status, updatedAt])
+  @@index([vendorId, companyId, status])
+  @@unique([companyId, vendorId, sku])
+}
+
+model VendorProductSubmissionImage {
+  id String @id @default(cuid())
+  submissionId String
+  url String
+  altText String?
+  sortOrder Int @default(0)
+  submission VendorProductSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  @@index([submissionId, sortOrder])
+}
+
+model VendorProductPriceChange {
+  id String @id @default(cuid())
+  submissionId String
+  oldPriceCents Int?
+  newPriceCents Int?
+  reason String?
+  createdAt DateTime @default(now())
+  submission VendorProductSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  @@index([submissionId, createdAt])
+}
+
+model ProjectCatalogueSelection {
+  id String @id @default(cuid())
+  projectId String
+  productId String
+  selectedByUserId String
+  quantity Int @default(1)
+  notes String?
+  createdAt DateTime @default(now())
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  product CatalogueProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+  @@unique([projectId, productId])
+  @@index([productId])
+}
+
+model VendorPayment {
+  id String @id @default(cuid())
+  companyId String
+  vendorId String
+  provider String?
+  providerTransactionRef String?
+  idempotencyKey String
+  amountCents Int
+  currency String @default("INR")
+  status PaymentStatus @default(PENDING)
+  failureCode String?
+  failureMessage String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vendor VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  webhookEvents VendorPaymentWebhookEvent[]
+  @@unique([companyId, idempotencyKey])
+  @@index([vendorId, status])
+}
+
+model VendorPaymentWebhookEvent {
+  id String @id @default(cuid())
+  paymentId String?
+  provider String
+  eventId String
+  signatureVerified Boolean @default(false)
+  payload Json
+  receivedAt DateTime @default(now())
+  payment VendorPayment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  @@unique([provider, eventId])
 }
 
 model PricingPackage {

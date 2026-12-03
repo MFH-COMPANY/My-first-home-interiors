@@ -31,7 +31,7 @@ export class InvitationsController {
     });
     try { await this.delivery.deliver({ invitationId: invitation.id, email, companyId: context.companyId, role: dto.roleKey, token: rawToken, expiresAt: invitation.expiresAt }); }
     catch (error) { await this.prisma.invitation.update({ where: { id: invitation.id }, data: { status: 'REVOKED', revokedAt: new Date() } }); throw error; }
-    return { id: invitation.id, email, role: dto.roleKey, expiresAt: invitation.expiresAt, ...(process.env.NODE_ENV === 'production' ? {} : { invitationToken: rawToken }) };
+    return { id: invitation.id, email, role: dto.roleKey, expiresAt: invitation.expiresAt };
   }
 
   @UseGuards(AuthGuard)

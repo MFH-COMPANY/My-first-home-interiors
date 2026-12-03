@@ -12,6 +12,7 @@ import { UploadsService } from './uploads.service';
 import { RolesGuard } from './auth';
 import { AdminController } from './admin.controller';
 import { CatalogueController } from './catalogue.controller';
+import { CatalogueVendorsController } from './catalogue-vendors.controller';
 import { BookingsController } from './bookings.controller';
 import { AdminWorkflowsController } from './admin-workflows.controller';
 import { ChatController } from './chat.controller';
@@ -27,5 +28,5 @@ import { HealthController } from './health.controller';
 import { DeliveryProjectsController } from './delivery-projects.controller';
 import { DeliveryProjectsService } from './delivery-projects.service';
 
-@Module({ imports:[ConfigModule.forRoot({isGlobal:true}), ThrottlerModule.forRoot([{ttl:60000,limit:100}]), JwtModule.registerAsync({global:true,inject:[ConfigService],useFactory:(config:ConfigService)=>({secret:config.getOrThrow('JWT_SECRET'),signOptions:{expiresIn:config.get('JWT_EXPIRES_IN','15m')}})})], controllers:[HealthController,AuthController,ProjectsController,EnquiriesController,UploadsController,BookingsController,CustomerController,AdminController,CatalogueController,AdminWorkflowsController,ChatController,KnowledgeController,CompanyController,InvitationsController,DeliveryProjectsController], providers:[PrismaService,UploadsService,RolesGuard,PermissionGuard,AuthorizationService,DeliveryProjectsService,AiService,InvitationDeliveryService,{ provide: APP_GUARD, useClass: ThrottlerGuard }] })
+@Module({ imports:[ConfigModule.forRoot({isGlobal:true}), ThrottlerModule.forRoot([{ttl:60000,limit:100}]), JwtModule.registerAsync({global:true,inject:[ConfigService],useFactory:(config:ConfigService)=>({secret:config.getOrThrow('JWT_SECRET'),signOptions:{expiresIn:config.get('JWT_EXPIRES_IN','15m')}})})], controllers:[HealthController,AuthController,ProjectsController,EnquiriesController,UploadsController,BookingsController,CustomerController,AdminController,CatalogueController,CatalogueVendorsController,AdminWorkflowsController,ChatController,KnowledgeController,CompanyController,InvitationsController,DeliveryProjectsController], providers:[PrismaService,UploadsService,RolesGuard,PermissionGuard,AuthorizationService,DeliveryProjectsService,AiService,InvitationDeliveryService,{ provide: APP_GUARD, useClass: ThrottlerGuard }] })
 export class AppModule {}

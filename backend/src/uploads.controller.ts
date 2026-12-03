@@ -13,7 +13,7 @@ export class UploadsController {
   @Post('room') @UseGuards(AuthGuard) @UseInterceptors(FileInterceptor('file',{ storage: memoryStorage(), limits:{fileSize:25_000_000} })) upload(@CurrentUser() user:any,@UploadedFile() file:Express.Multer.File,@Body('consentAt') consentAt:string){ return this.uploads.savePrivateRoomUpload(user.id,file,consentAt); }
   @Post('admin') @UseGuards(AuthGuard) @UseInterceptors(FileInterceptor('file',{ storage: memoryStorage(), limits:{fileSize:50_000_000} })) async adminUpload(@CurrentUser() user:any,@UploadedFile() file:Express.Multer.File,@Body('entity') entity:'project'|'product',@Body('entityId') entityId:string,@Body('kind') kind?:string){
     if (entity === 'project') { const context = await this.authorization.requirePermission(user.id, 'projects.update'); await this.prisma.project.findFirstOrThrow({ where: { id: entityId, companyId: context.companyId }, select: { id: true } }); }
-    else { await this.authorization.requirePermission(user.id, 'catalogue.manage'); await this.prisma.catalogueProduct.findUniqueOrThrow({ where: { id: entityId }, select: { id: true } }); }
+    else { const context = await this.authorization.requirePermission(user.id, 'catalogue.manage'); await this.prisma.catalogueProduct.findFirstOrThrow({ where: { id: entityId, companyId: context.companyId }, select: { id: true } }); }
     return this.uploads.saveAdminMedia(user.id,file,entity,entityId,kind);
   }
 }
