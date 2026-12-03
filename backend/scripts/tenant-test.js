@@ -41,6 +41,7 @@ try {
   run(npx, ['prisma', 'migrate', 'deploy', '--schema', 'prisma/schema.prisma'], { DATABASE_URL: testUrl });
   run(npx, ['prisma', 'generate', '--schema', 'prisma/schema.prisma'], { DATABASE_URL: testUrl });
   run(npx, ['prisma', 'validate', '--schema', 'prisma/schema.prisma'], { DATABASE_URL: testUrl });
+  run(npx, ['prisma', 'db', 'seed'], { DATABASE_URL: testUrl });
   run(process.execPath, ['-r', 'ts-node/register', 'prisma/tenant-integrity.ts'], { DATABASE_URL: testUrl });
   run(process.execPath, ['-r', 'ts-node/register', 'prisma/tenant-backfill-negative.ts'], { DATABASE_URL: testUrl });
   run(process.execPath, ['-r', 'ts-node/register', 'prisma/tenant-backfill.ts', '--dry-run'], { DATABASE_URL: testUrl });

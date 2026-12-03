@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from './prisma.service';
 
 export type AuthorizationContext = {
@@ -7,6 +7,8 @@ export type AuthorizationContext = {
   permissions: Set<string>;
   roleKeys: Set<string>;
 };
+
+export type OwnerBootstrapResult = { dryRun: boolean; companyId: string; userId: string; alreadyInitialized: boolean };
 
 @Injectable()
 export class AuthorizationService {
@@ -57,8 +59,36 @@ export class AuthorizationService {
     const project = await this.prisma.project.findFirst({ where: { id: projectId, companyId: context.companyId } });
     if (!project) throw new NotFoundException('Project not found');
     if (context.permissions.has('projects.update')) return { context, project };
-    if (project.assignedDesignerUserId !== userId) throw new ForbiddenException('Project is not assigned to this designer');
+    const assignmentStore = (this.prisma as any).projectAssignment;
+    const assigned = assignmentStore ? await assignmentStore.findFirst({ where: { projectId, membershipId: context.membershipId } }) : null;
+    if (project.assignedDesignerUserId !== userId && !assigned) throw new ForbiddenException('Project is not assigned to this user');
     return { context, project };
+  }
+
+  async requireAssignedProjectPermission(userId: string, projectId: string, permission: string) {
+    const context = await this.requirePermission(userId, permission);
+    const { project } = await this.requireProjectAccess(userId, projectId);
+    return { context, project };
+  }
+
+  /** Operator-controlled, idempotent first-owner bootstrap. It never uses the legacy User.role. */
+  async bootstrapOwner(operatorToken: string | undefined, userId: string, companyId: string, dryRun: boolean): Promise<OwnerBootstrapResult> {
+    const configured = process.env.OWNER_BOOTSTRAP_TOKEN;
+    if (!configured || !operatorToken || operatorToken !== configured) throw new UnauthorizedException('Owner bootstrap is not authorized');
+    const company = await this.prisma.company.findUnique({ where: { id: companyId }, select: { id: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+    if (!company || !user) throw new NotFoundException('Company or verified user not found');
+    const ownerRole = await this.prisma.role.findFirst({ where: { companyId: null, key: 'OWNER' }, select: { id: true } });
+    if (!ownerRole) throw new NotFoundException('OWNER role has not been seeded');
+    const existing = await this.prisma.userRoleAssignment.findFirst({ where: { roleId: ownerRole.id, membership: { companyId, status: 'ACTIVE' } }, select: { id: true } });
+    if (existing) return { dryRun, companyId, userId, alreadyInitialized: true };
+    if (dryRun) return { dryRun: true, companyId, userId, alreadyInitialized: false };
+    await this.prisma.$transaction(async tx => {
+      const membership = await tx.staffMembership.upsert({ where: { companyId_userId: { companyId, userId } }, update: { status: 'ACTIVE' }, create: { companyId, userId } });
+      await tx.userRoleAssignment.create({ data: { membershipId: membership.id, roleId: ownerRole.id } });
+      await tx.auditLog.create({ data: { actorUserId: userId, action: 'BOOTSTRAP_OWNER', entity: 'Company', entityId: companyId, metadata: { operatorControlled: true } } });
+    });
+    return { dryRun: false, companyId, userId, alreadyInitialized: false };
   }
 
   async requireEnquiryAccess(userId: string, enquiryId: string) {

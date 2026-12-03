@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Patch, Post, Param, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Patch, Post, Param, Query, UseGuards, ForbiddenException } from '@nestjs/common';
 import { IsArray, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { PrismaService } from './prisma.service';
 import { AuthGuard, CurrentUser } from './auth';
@@ -43,8 +43,10 @@ export class AdminController {
   }
 
   @Get('projects') async projects(@CurrentUser() user: any, @Query('search') search?: string, @Query('status') status?: string, @Query('page') page = '1', @Query('pageSize') pageSize = '12') {
-    const context = await this.authorization.requirePermission(user.id, 'projects.read');
+    const context = await this.authorization.requireContext(user.id);
+    if (!context.permissions.has('projects.read') && !context.permissions.has('projects.read.assigned')) throw new ForbiddenException('Insufficient permissions');
     const take = Math.min(Math.max(Number(pageSize) || 12, 1), 50); const current = Math.max(Number(page) || 1, 1); const where: any = { companyId: context.companyId };
+    if (!context.permissions.has('projects.read')) where.OR = [{ assignedDesignerUserId: user.id }, { assignments: { some: { membershipId: context.membershipId } } }];
     if (status && ['DRAFT', 'PUBLISHED', 'ARCHIVED'].includes(status)) where.status = status;
     if (search) where.OR = [{ name: { contains: search, mode: 'insensitive' } }, { location: { contains: search, mode: 'insensitive' } }];
     const [items, total] = await this.prisma.$transaction([this.prisma.project.findMany({ where, take, skip: (current - 1) * take, orderBy: { updatedAt: 'desc' }, include: { media: true } }), this.prisma.project.count({ where })]);
@@ -81,6 +83,7 @@ export class AdminController {
   }
   @Patch('catalogue/:id') async updateProduct(@Param('id') id: string, @Body() dto: Partial<ProductDto>, @CurrentUser() user: any) {
     await this.authorization.requirePermission(user.id, 'catalogue.manage');
+    await this.prisma.catalogueProduct.findUniqueOrThrow({ where: { id }, select: { id: true } });
     const { images, ...data } = dto as any; const updated = await this.prisma.catalogueProduct.update({ where: { id }, data: { ...data, images: images ? { deleteMany: {}, create: images } : undefined }, include: { images: true, category: true } });
     await this.audit(user.id, 'UPDATE', 'CatalogueProduct', id, { status: data.status }); return updated;
   }

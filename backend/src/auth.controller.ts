@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req, UseGuards, UnauthorizedException, ConflictException, Optional } from '@nestjs/common';
+import { Body, Controller, Post, Req, UseGuards, UnauthorizedException, ConflictException, Optional, Get } from '@nestjs/common';
 import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 import * as bcrypt from 'bcryptjs';
 import { ConfigService } from '@nestjs/config';
@@ -10,6 +10,7 @@ import { AuthorizationService } from './authorization.service';
 
 class RegisterDto { @IsEmail() email!: string; @IsString() @MinLength(10) password!: string; @IsString() @MinLength(2) name!: string; @IsOptional() @IsString() phone?: string; }
 class LoginDto { @IsEmail() email!: string; @IsString() @MinLength(1) password!: string; }
+class BootstrapOwnerDto { @IsString() companyId!: string; }
 
 @Controller('auth')
 export class AuthController {
@@ -40,6 +41,14 @@ export class AuthController {
     const { passwordHash, ...safe } = user;
     const context = this.authorization ? await this.authorization.getContext(user.id) : null;
     return { ...safe, memberships: context ? [{ companyId: context.companyId, membershipId: context.membershipId, roles: [...context.roleKeys], permissions: [...context.permissions] }] : [] };
+  }
+  @UseGuards(AuthGuard)
+  @Post('bootstrap-owner/dry-run') async bootstrapOwnerDryRun(@Req() req: any, @CurrentUser() user: any, @Body() dto: BootstrapOwnerDto) {
+    return this.authorization?.bootstrapOwner(req.headers['x-owner-bootstrap-token'], user.id, dto.companyId, true);
+  }
+  @UseGuards(AuthGuard)
+  @Post('bootstrap-owner') async bootstrapOwner(@Req() req: any, @CurrentUser() user: any, @Body() dto: BootstrapOwnerDto) {
+    return this.authorization?.bootstrapOwner(req.headers['x-owner-bootstrap-token'], user.id, dto.companyId, false);
   }
   private hash(value: string) { return createHash('sha256').update(value).digest('hex'); }
   private async issue(id: string, email: string, role: string) {

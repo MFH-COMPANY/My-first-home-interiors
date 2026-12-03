@@ -65,10 +65,10 @@ export class CompanyController {
     if (membership.userId === user.id) throw new ForbiddenException('You cannot change your own roles');
     const requestedKeys = [...new Set(dto.roleKeys)];
     if (!requestedKeys.length) throw new ForbiddenException('At least one staff role is required');
-    const privileged = requestedKeys.includes('ADMIN');
-    if (privileged && !context.permissions.has('roles.manage')) throw new ForbiddenException('Only users with role-management permission can assign the ADMIN role');
+    if (requestedKeys.includes('ADMIN') && !context.roleKeys.has('OWNER') && !context.roleKeys.has('ADMIN')) throw new ForbiddenException('Only an Owner or explicitly assigned Administrator may assign administrator authority');
+    if (requestedKeys.includes('OWNER') && !context.roleKeys.has('OWNER') && !context.roleKeys.has('ADMIN')) throw new ForbiddenException('Only an Owner or explicitly assigned Administrator may assign the Owner role');
     const roles = await this.prisma.role.findMany({ where: { key: { in: requestedKeys }, OR: [{ companyId: null }, { companyId: context.companyId }] } });
-    if (roles.length !== requestedKeys.length || roles.some(role => !['ADMIN', 'MANAGER', 'DESIGNER'].includes(role.key))) throw new ForbiddenException('One or more roles are not assignable');
+    if (roles.length !== requestedKeys.length || roles.some(role => !['ADMIN', 'OWNER', 'MANAGER', 'VENDOR', 'SITE_ENGINEER', 'DESIGNER', 'CLIENT'].includes(role.key))) throw new ForbiddenException('One or more roles are not assignable');
     const assignments = await this.prisma.$transaction(async tx => {
       await tx.userRoleAssignment.deleteMany({ where: { membershipId: membership.id } });
       for (const role of roles) await tx.userRoleAssignment.create({ data: { membershipId: membership.id, roleId: role.id } });
@@ -91,7 +91,7 @@ export class CompanyController {
   async projects(@CurrentUser() user: any) {
     const context = await this.authorization.requirePermission(user.id, 'projects.read');
     const where = context.permissions.has('projects.read.assigned') && !context.permissions.has('projects.update')
-      ? { companyId: context.companyId, assignedDesignerUserId: user.id }
+      ? { companyId: context.companyId, OR: [{ assignedDesignerUserId: user.id }, { assignments: { some: { membershipId: context.membershipId } } }] }
       : { companyId: context.companyId };
     return this.prisma.project.findMany({ where, orderBy: { updatedAt: 'desc' }, include: { media: true, services: true } });
   }

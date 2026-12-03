@@ -7,7 +7,7 @@ import { AuthGuard, CurrentUser } from './auth';
 import { AuthorizationService } from './authorization.service';
 import { InvitationDeliveryService } from './invitation-delivery.service';
 
-class InviteDto { @IsEmail() email!: string; @IsIn(['MANAGER', 'DESIGNER']) roleKey!: 'MANAGER'|'DESIGNER'; }
+class InviteDto { @IsEmail() email!: string; @IsIn(['MANAGER', 'VENDOR', 'SITE_ENGINEER', 'DESIGNER', 'CLIENT']) roleKey!: 'MANAGER'|'VENDOR'|'SITE_ENGINEER'|'DESIGNER'|'CLIENT'; }
 class AcceptDto { @IsString() token!: string; @IsEmail() email!: string; @IsString() @MinLength(10) password!: string; }
 
 @Controller()

@@ -18,9 +18,9 @@ describe('CompanyController role policy', () => {
   });
 
   it('uses the assigned-project permission instead of a designer role label', async () => {
-    const authorization = { requirePermission: jest.fn().mockResolvedValue({ companyId: 'company-1', roleKeys: new Set(), permissions: new Set(['projects.read', 'projects.read.assigned']) }) };
+    const authorization = { requirePermission: jest.fn().mockResolvedValue({ companyId: 'company-1', membershipId: 'membership-1', roleKeys: new Set(), permissions: new Set(['projects.read', 'projects.read.assigned']) }) };
     const prisma = { project: { findMany: jest.fn().mockResolvedValue([]) } };
     await new CompanyController(prisma as any, authorization as any).projects({ id: 'staff-1' });
-    expect(prisma.project.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { companyId: 'company-1', assignedDesignerUserId: 'staff-1' } }));
+    expect(prisma.project.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { companyId: 'company-1', OR: [{ assignedDesignerUserId: 'staff-1' }, { assignments: { some: { membershipId: 'membership-1' } } }] } }));
   });
 });

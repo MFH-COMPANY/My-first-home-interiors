@@ -11,6 +11,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "ts-node prisma/seed.ts",
+    "role-mapping:dry-run": "ts-node prisma/role-mapping-dry-run.ts",
     "tenant:test": "node scripts/tenant-test.js",
     "test": "jest --runInBand",
     "test:watch": "jest --watch"

@@ -10,6 +10,12 @@ datasource db {
 enum UserRole {
   CUSTOMER
   ADMIN
+  OWNER
+  MANAGER
+  VENDOR
+  SITE_ENGINEER
+  DESIGNER
+  CLIENT
 }
 
 enum MembershipStatus {
@@ -68,28 +74,49 @@ enum ProjectVisibility {
   COMPANY
 }
 
+enum DeliveryProjectStatus {
+  DRAFT
+  CONFIRMED
+  PLANNING
+  DESIGN_IN_PROGRESS
+  DESIGN_APPROVED
+  EXECUTION_IN_PROGRESS
+  ON_HOLD
+  QUALITY_CHECK
+  HANDOVER
+  COMPLETED
+  CANCELLED
+}
+
 model User {
-  id               String                  @id @default(cuid())
-  email            String                  @unique
-  passwordHash     String
-  role             UserRole                @default(CUSTOMER)
-  createdAt        DateTime                @default(now())
-  updatedAt        DateTime                @updatedAt
-  profile          CustomerProfile?
-  admin            Admin?
-  sessions         Session[]
-  enquiries        Enquiry[]
-  bookings         ConsultationBooking[]
-  chatSessions     ChatSession[]
-  roomUploads      RoomUpload[]
-  savedDesigns     SavedDesign[]
-  modifications    DesignModification[]
-  deletionRequest  AccountDeletionRequest?
-  memberships      StaffMembership[]
-  customerMemberships CustomerCompanyMembership[]
-  sentInvitations  Invitation[]            @relation("InvitedBy")
-  assignedProjects Project[]               @relation("DesignerProjects")
-  designSessions   DesignSession[]
+  id                       String                      @id @default(cuid())
+  email                    String                      @unique
+  passwordHash             String
+  role                     UserRole                    @default(CUSTOMER)
+  createdAt                DateTime                    @default(now())
+  updatedAt                DateTime                    @updatedAt
+  profile                  CustomerProfile?
+  admin                    Admin?
+  sessions                 Session[]
+  enquiries                Enquiry[]
+  bookings                 ConsultationBooking[]
+  chatSessions             ChatSession[]
+  roomUploads              RoomUpload[]
+  savedDesigns             SavedDesign[]
+  modifications            DesignModification[]
+  deletionRequest          AccountDeletionRequest?
+  memberships              StaffMembership[]
+  customerMemberships      CustomerCompanyMembership[]
+  sentInvitations          Invitation[]                @relation("InvitedBy")
+  assignedProjects         Project[]                   @relation("DesignerProjects")
+  designSessions           DesignSession[]
+  vendorMemberships        VendorCompanyMembership[]
+  createdDeliveryProjects  DeliveryProject[]           @relation("DeliveryProjectCreator")
+  customerDeliveryProjects DeliveryProject[]           @relation("DeliveryProjectCustomer")
+  assignedDeliveryProjects DeliveryProjectAssignment[] @relation("DeliveryProjectAssigner")
+  uploadedProjectDocuments ProjectDocument[]           @relation("ProjectDocumentUploader")
+  projectActivities        ProjectActivity[]           @relation("ProjectActivityActor")
+  projectProgressUpdates   ProjectProgressUpdate[]     @relation("ProjectProgressAuthor")
 
   @@index([role])
 }
@@ -134,11 +161,18 @@ model Company {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  memberships StaffMembership[]
+  memberships         StaffMembership[]
   customerMemberships CustomerCompanyMembership[]
-  invitations Invitation[]
-  roles       Role[]
-  projects    Project[]
+  invitations         Invitation[]
+  roles               Role[]
+  projects            Project[]
+  vendorMemberships   VendorCompanyMembership[]
+  purchaseOrders      PurchaseOrder[]
+  procurementRequests ProcurementRequest[]
+  quotations          Quotation[]
+  siteReports         SiteReport[]
+  wageRecords         WageRecord[]
+  deliveryProjects    DeliveryProject[]
 }
 
 model StaffMembership {
@@ -149,14 +183,55 @@ model StaffMembership {
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
 
-  company     Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  assignments UserRoleAssignment[]
-  invitations Invitation[]
+  company                    Company                     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user                       User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignments                UserRoleAssignment[]
+  invitations                Invitation[]
+  projectAssignments         ProjectAssignment[]
+  deliveryProjectAssignments DeliveryProjectAssignment[]
+  assignedDeliveryTasks      ProjectTask[]
 
   @@unique([companyId, userId])
   @@index([userId, status])
   @@index([companyId, status])
+}
+
+model VendorProfile {
+  id             String                    @id @default(cuid())
+  legalName      String
+  contactEmail   String?
+  phone          String?
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+  memberships    VendorCompanyMembership[]
+  purchaseOrders PurchaseOrder[]
+}
+
+model VendorCompanyMembership {
+  id        String           @id @default(cuid())
+  companyId String
+  vendorId  String
+  userId    String?
+  status    MembershipStatus @default(ACTIVE)
+  company   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vendor    VendorProfile    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  user      User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, vendorId])
+  @@index([userId, status])
+}
+
+model ProjectAssignment {
+  id               String          @id @default(cuid())
+  projectId        String
+  membershipId     String
+  assignedByUserId String
+  createdAt        DateTime        @default(now())
+  project          Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  membership       StaffMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, membershipId])
+  @@index([membershipId])
 }
 
 model CustomerCompanyMembership {
@@ -274,7 +349,7 @@ model Project {
   materials              Json?
   furniture              Json?
   status                 PublicationStatus     @default(DRAFT)
-  visibility             ProjectVisibility    @default(UNCLASSIFIED)
+  visibility             ProjectVisibility     @default(UNCLASSIFIED)
   coverImageUrl          String?
   createdAt              DateTime              @default(now())
   updatedAt              DateTime              @updatedAt
@@ -284,12 +359,231 @@ model Project {
   assignedDesigner       User?                 @relation("DesignerProjects", fields: [assignedDesignerUserId], references: [id], onDelete: SetNull)
   bookings               ConsultationBooking[]
   testimonials           Testimonial[]
+  assignments            ProjectAssignment[]
+  procurementRequests    ProcurementRequest[]
+  purchaseOrders         PurchaseOrder[]
+  siteReports            SiteReport[]
+  wageRecords            WageRecord[]
+  quotations             Quotation[]
 
   @@index([status, propertyType])
   @@index([designStyle])
   @@index([location])
   @@index([companyId])
   @@index([assignedDesignerUserId])
+}
+
+model ProcurementRequest {
+  id                String   @id @default(cuid())
+  companyId         String
+  projectId         String?
+  requestedByUserId String
+  status            String   @default("PENDING")
+  description       String
+  quantity          Int
+  approvedByUserId  String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  company           Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project           Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, status])
+}
+
+model PurchaseOrder {
+  id            String        @id @default(cuid())
+  companyId     String
+  vendorId      String
+  projectId     String?
+  status        String        @default("DRAFT")
+  totalCents    Int?
+  deliveryDueAt DateTime?
+  company       Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  vendor        VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  project       Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, status])
+  @@index([vendorId, status])
+}
+
+model SiteReport {
+  id                 String   @id @default(cuid())
+  companyId          String
+  projectId          String
+  authorUserId       String
+  reportDate         DateTime
+  content            String
+  progressPhotos     Json?
+  receivedQuantities Json?
+  damagedQuantities  Json?
+  createdAt          DateTime @default(now())
+  company            Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project            Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, projectId, reportDate])
+}
+
+model WageRecord {
+  id                String   @id @default(cuid())
+  companyId         String
+  projectId         String
+  submittedByUserId String
+  workerReference   String
+  amountCents       Int
+  periodStart       DateTime
+  periodEnd         DateTime
+  createdAt         DateTime @default(now())
+  company           Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project           Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, projectId, periodStart])
+}
+
+model Quotation {
+  id                        String           @id @default(cuid())
+  companyId                 String
+  projectId                 String?
+  deliveryProjectId         String?
+  createdByUserId           String
+  status                    String           @default("DRAFT")
+  totalCents                Int
+  publishedAt               DateTime?
+  approvedByUserId          String?
+  createdAt                 DateTime         @default(now())
+  updatedAt                 DateTime         @updatedAt
+  company                   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project                   Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  deliveryProject           DeliveryProject? @relation("DeliveryProjectQuotations", fields: [deliveryProjectId], references: [id], onDelete: SetNull)
+  acceptedByDeliveryProject DeliveryProject? @relation("AcceptedDeliveryQuotation")
+
+  @@index([companyId, status])
+}
+
+model DeliveryProject {
+  id                      String                      @id @default(cuid())
+  companyId               String
+  projectNumber           String
+  customerId              String
+  projectName             String
+  projectType             String
+  propertyAddress         String
+  description             String?
+  acceptedQuotationId     String?                     @unique
+  projectStatus           DeliveryProjectStatus       @default(DRAFT)
+  startDate               DateTime?
+  estimatedCompletionDate DateTime?
+  actualCompletionDate    DateTime?
+  createdBy               String
+  createdAt               DateTime                    @default(now())
+  updatedAt               DateTime                    @updatedAt
+  company                 Company                     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer                User                        @relation("DeliveryProjectCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  creator                 User                        @relation("DeliveryProjectCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  acceptedQuotation       Quotation?                  @relation("AcceptedDeliveryQuotation", fields: [acceptedQuotationId], references: [id], onDelete: SetNull)
+  assignments             DeliveryProjectAssignment[]
+  milestones              ProjectMilestone[]
+  tasks                   ProjectTask[]
+  documents               ProjectDocument[]
+  activities              ProjectActivity[]
+  progressUpdates         ProjectProgressUpdate[]
+  quotations              Quotation[]                 @relation("DeliveryProjectQuotations")
+
+  @@unique([companyId, projectNumber])
+  @@index([companyId, projectStatus, updatedAt])
+  @@index([customerId, projectStatus])
+}
+
+model DeliveryProjectAssignment {
+  id               String          @id @default(cuid())
+  projectId        String
+  membershipId     String
+  assignedByUserId String
+  createdAt        DateTime        @default(now())
+  project          DeliveryProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  membership       StaffMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  assignedBy       User            @relation("DeliveryProjectAssigner", fields: [assignedByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([projectId, membershipId])
+  @@index([membershipId, projectId])
+}
+
+model ProjectMilestone {
+  id                  String          @id @default(cuid())
+  projectId           String
+  name                String
+  description         String?
+  dueDate             DateTime?
+  completedAt         DateTime?
+  isPublishedToClient Boolean         @default(false)
+  sortOrder           Int             @default(0)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  project             DeliveryProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks               ProjectTask[]
+
+  @@index([projectId, sortOrder])
+}
+
+model ProjectTask {
+  id                   String            @id @default(cuid())
+  projectId            String
+  milestoneId          String?
+  title                String
+  description          String?
+  status               String            @default("TODO")
+  assignedMembershipId String?
+  dueDate              DateTime?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  project              DeliveryProject   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  milestone            ProjectMilestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  assignedMembership   StaffMembership?  @relation(fields: [assignedMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status])
+  @@index([assignedMembershipId, status])
+}
+
+model ProjectDocument {
+  id              String          @id @default(cuid())
+  projectId       String
+  name            String
+  storageKey      String
+  mimeType        String?
+  isClientVisible Boolean         @default(false)
+  uploadedBy      String
+  createdAt       DateTime        @default(now())
+  project         DeliveryProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploader        User            @relation("ProjectDocumentUploader", fields: [uploadedBy], references: [id], onDelete: Restrict)
+
+  @@index([projectId, isClientVisible, createdAt])
+}
+
+model ProjectActivity {
+  id          String          @id @default(cuid())
+  projectId   String
+  actorUserId String
+  action      String
+  summary     String
+  metadata    Json?
+  createdAt   DateTime        @default(now())
+  project     DeliveryProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  actor       User            @relation("ProjectActivityActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, createdAt])
+}
+
+model ProjectProgressUpdate {
+  id                  String          @id @default(cuid())
+  projectId           String
+  authorUserId        String
+  summary             String
+  percentComplete     Int?
+  isPublishedToClient Boolean         @default(false)
+  createdAt           DateTime        @default(now())
+  project             DeliveryProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author              User            @relation("ProjectProgressAuthor", fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, isPublishedToClient, createdAt])
 }
 
 model ProjectMedia {
@@ -460,35 +754,35 @@ model ChatMessage {
 }
 
 model RoomUpload {
-  id         String        @id @default(cuid())
-  userId     String
-  kind       UploadKind
-  storageKey String
-  mimeType   String
-  byteSize   Int
-  consentAt  DateTime
-  createdAt  DateTime      @default(now())
-  sessionId  String?
-  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  analysis   RoomAnalysis?
+  id            String         @id @default(cuid())
+  userId        String
+  kind          UploadKind
+  storageKey    String
+  mimeType      String
+  byteSize      Int
+  consentAt     DateTime
+  createdAt     DateTime       @default(now())
+  sessionId     String?
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analysis      RoomAnalysis?
   designSession DesignSession? @relation("SessionUploads", fields: [sessionId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
 }
 
 model RoomAnalysis {
-  id           String             @id @default(cuid())
-  roomUploadId String             @unique
-  status       JobStatus          @default(QUEUED)
-  roomType     String?
-  observations Json?
-  uncertainty  Json?
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  sessionId    String?
-  roomUpload   RoomUpload         @relation(fields: [roomUploadId], references: [id], onDelete: Cascade)
-  generations  DesignGeneration[]
-  designSession DesignSession?    @relation("SessionAnalyses", fields: [sessionId], references: [id], onDelete: Cascade)
+  id            String             @id @default(cuid())
+  roomUploadId  String             @unique
+  status        JobStatus          @default(QUEUED)
+  roomType      String?
+  observations  Json?
+  uncertainty   Json?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  sessionId     String?
+  roomUpload    RoomUpload         @relation(fields: [roomUploadId], references: [id], onDelete: Cascade)
+  generations   DesignGeneration[]
+  designSession DesignSession?     @relation("SessionAnalyses", fields: [sessionId], references: [id], onDelete: Cascade)
 }
 
 model DesignGeneration {
@@ -521,7 +815,7 @@ model GeneratedDesign {
 }
 
 model DesignSession {
-  id           String          @id
+  id           String           @id
   userId       String
   roomType     String
   dimensions   Json?
@@ -529,28 +823,28 @@ model DesignSession {
   budgetCents  Int?
   colours      Json?
   requirements String?
-  status       JobStatus       @default(QUEUED)
+  status       JobStatus        @default(QUEUED)
   consentAt    DateTime
   confirmedAt  DateTime?
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   revisions    DesignRevision[]
-  uploads      RoomUpload[]    @relation("SessionUploads")
-  analyses     RoomAnalysis[]  @relation("SessionAnalyses")
+  uploads      RoomUpload[]     @relation("SessionUploads")
+  analyses     RoomAnalysis[]   @relation("SessionAnalyses")
 
   @@index([userId, createdAt])
 }
 
 model DesignRevision {
-  id        String         @id
+  id        String           @id
   sessionId String
   designId  String?
   prompt    String
-  status    JobStatus      @default(QUEUED)
+  status    JobStatus        @default(QUEUED)
   imageUrl  String?
-  createdAt DateTime       @default(now())
-  session   DesignSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdAt DateTime         @default(now())
+  session   DesignSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   design    GeneratedDesign? @relation(fields: [designId], references: [id], onDelete: SetNull)
 
   @@index([sessionId, createdAt])
