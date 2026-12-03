@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from './prisma.service';
+import { authorizationRequestContext } from './auth';
 
 export type AuthorizationContext = {
   companyId: string;
@@ -14,26 +15,34 @@ export type OwnerBootstrapResult = { dryRun: boolean; companyId: string; userId:
 export class AuthorizationService {
   constructor(private prisma: PrismaService) {}
 
-  async getContext(userId: string, requestedCompanyId?: string): Promise<AuthorizationContext | null> {
+  async getContexts(userId: string): Promise<AuthorizationContext[]> {
     const memberships = await this.prisma.staffMembership.findMany({
       where: { userId, status: 'ACTIVE' },
-      include: { assignments: { include: { role: { include: { permissions: { include: { permission: true } } } } } } },
+      include: { company: { select: { id: true, name: true } }, assignments: { include: { role: { include: { permissions: { include: { permission: true } } } } } } },
       orderBy: { createdAt: 'asc' },
     });
+    return memberships.map(membership => {
+      const permissions = new Set<string>();
+      const roleKeys = new Set<string>();
+      for (const assignment of membership.assignments) {
+        roleKeys.add(assignment.role.key);
+        for (const rolePermission of assignment.role.permissions) permissions.add(rolePermission.permission.key);
+      }
+      return { companyId: membership.companyId, membershipId: membership.id, permissions, roleKeys };
+    });
+  }
+
+  async getContext(userId: string, requestedCompanyId?: string): Promise<AuthorizationContext | null> {
+    const memberships = await this.getContexts(userId);
     if (!memberships.length) return null;
     // Never silently choose a tenant for a multi-company user. The caller must
     // explicitly select one, and the selection must be an active membership.
-    const membership = requestedCompanyId
-      ? memberships.find(candidate => candidate.companyId === requestedCompanyId)
+    const selectedCompanyId = requestedCompanyId || authorizationRequestContext.getStore()?.companyId;
+    const membership = selectedCompanyId
+      ? memberships.find(candidate => candidate.companyId === selectedCompanyId)
       : memberships.length === 1 ? memberships[0] : undefined;
     if (!membership) throw new ForbiddenException('Explicit company context is required');
-    const permissions = new Set<string>();
-    const roleKeys = new Set<string>();
-    for (const assignment of membership.assignments) {
-      roleKeys.add(assignment.role.key);
-      for (const rolePermission of assignment.role.permissions) permissions.add(rolePermission.permission.key);
-    }
-    return { companyId: membership.companyId, membershipId: membership.id, permissions, roleKeys };
+    return membership;
   }
 
   async requireContext(userId: string, requestedCompanyId?: string) {
