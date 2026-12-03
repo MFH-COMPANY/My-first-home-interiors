@@ -1,0 +1,4 @@
+.nav-signin{display:inline-flex;align-items:center;color:inherit;font-size:12px;opacity:.95;text-decoration:none;border-bottom:1px solid var(--gold);padding-bottom:4px;white-space:nowrap}
+.nav-signin:hover{color:var(--gold)}
+.password-field{display:flex;align-items:center;border-bottom:1px solid #d8d0c4}.password-field input{border:0!important;flex:1}.password-field button{padding:10px;color:#807970;display:grid;place-items:center}.auth-switch{display:block;margin:14px auto 0;color:#80601c;font-size:12px;text-align:center;text-decoration:none}.auth-switch:hover{text-decoration:underline}.auth-panel select{border:1px solid #d8d0c4;background:#fff;padding:12px;outline:0;width:100%;font:inherit}
+@media(max-width:800px){.nav-signin{font-size:13px;padding:4px 0 8px}.nav-links .nav-signin{display:block}}

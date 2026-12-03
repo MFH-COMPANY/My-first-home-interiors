@@ -4,6 +4,9 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from './prisma.service';
 import { createHash } from 'crypto';
+import { AsyncLocalStorage } from 'async_hooks';
+
+export const authorizationRequestContext = new AsyncLocalStorage<{ companyId?: string }>();
 
 export const Roles = (...roles: string[]) => SetMetadata('roles', roles);
 export const CurrentUser = createParamDecorator((_data, ctx: ExecutionContext) => ctx.switchToHttp().getRequest().user);
@@ -16,7 +19,8 @@ export class AuthGuard implements CanActivate {
     const token = request.headers.authorization?.replace(/^Bearer\s+/i, '');
     if (!token) throw new UnauthorizedException('Authentication required');
     try {
-      const payload = await this.jwt.verifyAsync<{ sub: string; sid: string }>(token, { secret: this.config.getOrThrow('JWT_SECRET') });
+      const payload = await this.jwt.verifyAsync<{ sub: string; sid: string; companyId?: string }>(token, { secret: this.config.getOrThrow('JWT_SECRET') });
+      authorizationRequestContext.enterWith({ companyId: payload.companyId });
       const session = await this.prisma.session.findFirst({ where: { id: payload.sid, userId: payload.sub, revokedAt: null, expiresAt: { gt: new Date() }, tokenHash: createHash('sha256').update(token).digest('hex') }, include: { user: true } });
       if (!session) throw new UnauthorizedException('Session expired');
       request.user = session.user;
