@@ -138,6 +138,14 @@ The missing migration was searched across all local branches, remote-tracking re
 
 No database consistency conclusion is drawn from local schema validation or local migration checksums. The final status is **BLOCKED – INSUFFICIENT DATABASE EVIDENCE**.
 
+## Superseding read-only database evidence
+
+The later read-only inspection documented in [MIGRATION_DATABASE_RECONCILIATION_REPORT.md](./MIGRATION_DATABASE_RECONCILIATION_REPORT.md) reached PostgreSQL and found the missing migration completed, while also finding a migration-line conflict with local `0004` and `0005`. The current superseding status is **MIGRATION CONFLICT — DBA REVIEW REQUIRED**. No migration execution or database write was performed.
+
+## Active application remediation
+
+Application-level fixes were applied for enquiry ownership, tenant-scoped dashboard counts, public response field minimization, booking response minimization, status validation, same-company assignment errors, and Design Studio ownership authorization helpers. Automated authorization coverage now includes cross-company enquiry/booking denial and customer session/revision ownership denial. These changes do not resolve live database migration consistency or establish database-enforced tenant isolation.
+
 - No PostgreSQL connection was attempted.
 - No SQL was executed.
 - No live records were reviewed.

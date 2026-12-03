@@ -66,7 +66,7 @@ export class CompanyController {
     const requestedKeys = [...new Set(dto.roleKeys)];
     if (!requestedKeys.length) throw new ForbiddenException('At least one staff role is required');
     const privileged = requestedKeys.includes('ADMIN');
-    if (privileged && !context.roleKeys.has('ADMIN')) throw new ForbiddenException('Only company owners can assign the ADMIN role');
+    if (privileged && !context.permissions.has('roles.manage')) throw new ForbiddenException('Only users with role-management permission can assign the ADMIN role');
     const roles = await this.prisma.role.findMany({ where: { key: { in: requestedKeys }, OR: [{ companyId: null }, { companyId: context.companyId }] } });
     if (roles.length !== requestedKeys.length || roles.some(role => !['ADMIN', 'MANAGER', 'DESIGNER'].includes(role.key))) throw new ForbiddenException('One or more roles are not assignable');
     const assignments = await this.prisma.$transaction(async tx => {
@@ -90,7 +90,7 @@ export class CompanyController {
   @Get('projects')
   async projects(@CurrentUser() user: any) {
     const context = await this.authorization.requirePermission(user.id, 'projects.read');
-    const where = context.roleKeys.has('DESIGNER') && !context.permissions.has('projects.update')
+    const where = context.permissions.has('projects.read.assigned') && !context.permissions.has('projects.update')
       ? { companyId: context.companyId, assignedDesignerUserId: user.id }
       : { companyId: context.companyId };
     return this.prisma.project.findMany({ where, orderBy: { updatedAt: 'desc' }, include: { media: true, services: true } });

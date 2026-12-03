@@ -58,6 +58,14 @@ enum JobStatus {
   PROCESSING
   COMPLETED
   FAILED
+  PARTIALLY_COMPLETED
+  CANCELLED
+}
+
+enum ProjectVisibility {
+  UNCLASSIFIED
+  GLOBAL
+  COMPANY
 }
 
 model User {
@@ -78,8 +86,10 @@ model User {
   modifications    DesignModification[]
   deletionRequest  AccountDeletionRequest?
   memberships      StaffMembership[]
+  customerMemberships CustomerCompanyMembership[]
   sentInvitations  Invitation[]            @relation("InvitedBy")
   assignedProjects Project[]               @relation("DesignerProjects")
+  designSessions   DesignSession[]
 
   @@index([role])
 }
@@ -125,6 +135,7 @@ model Company {
   updatedAt DateTime @updatedAt
 
   memberships StaffMembership[]
+  customerMemberships CustomerCompanyMembership[]
   invitations Invitation[]
   roles       Role[]
   projects    Project[]
@@ -142,6 +153,22 @@ model StaffMembership {
   user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   assignments UserRoleAssignment[]
   invitations Invitation[]
+
+  @@unique([companyId, userId])
+  @@index([userId, status])
+  @@index([companyId, status])
+}
+
+model CustomerCompanyMembership {
+  id        String           @id @default(cuid())
+  companyId String
+  userId    String
+  status    MembershipStatus @default(ACTIVE)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([companyId, userId])
   @@index([userId, status])
@@ -247,6 +274,7 @@ model Project {
   materials              Json?
   furniture              Json?
   status                 PublicationStatus     @default(DRAFT)
+  visibility             ProjectVisibility    @default(UNCLASSIFIED)
   coverImageUrl          String?
   createdAt              DateTime              @default(now())
   updatedAt              DateTime              @updatedAt
@@ -440,8 +468,10 @@ model RoomUpload {
   byteSize   Int
   consentAt  DateTime
   createdAt  DateTime      @default(now())
+  sessionId  String?
   user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   analysis   RoomAnalysis?
+  designSession DesignSession? @relation("SessionUploads", fields: [sessionId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
 }
@@ -455,8 +485,10 @@ model RoomAnalysis {
   uncertainty  Json?
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
+  sessionId    String?
   roomUpload   RoomUpload         @relation(fields: [roomUploadId], references: [id], onDelete: Cascade)
   generations  DesignGeneration[]
+  designSession DesignSession?    @relation("SessionAnalyses", fields: [sessionId], references: [id], onDelete: Cascade)
 }
 
 model DesignGeneration {
@@ -485,6 +517,43 @@ model GeneratedDesign {
   products      DesignProduct[]
   savedBy       SavedDesign[]
   modifications DesignModification[]
+  revisions     DesignRevision[]
+}
+
+model DesignSession {
+  id           String          @id
+  userId       String
+  roomType     String
+  dimensions   Json?
+  style        String
+  budgetCents  Int?
+  colours      Json?
+  requirements String?
+  status       JobStatus       @default(QUEUED)
+  consentAt    DateTime
+  confirmedAt  DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revisions    DesignRevision[]
+  uploads      RoomUpload[]    @relation("SessionUploads")
+  analyses     RoomAnalysis[]  @relation("SessionAnalyses")
+
+  @@index([userId, createdAt])
+}
+
+model DesignRevision {
+  id        String         @id
+  sessionId String
+  designId  String?
+  prompt    String
+  status    JobStatus      @default(QUEUED)
+  imageUrl  String?
+  createdAt DateTime       @default(now())
+  session   DesignSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  design    GeneratedDesign? @relation(fields: [designId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, createdAt])
 }
 
 model DesignProduct {

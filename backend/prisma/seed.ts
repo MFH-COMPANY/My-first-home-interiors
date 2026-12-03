@@ -7,7 +7,7 @@ const permissions = [
   ['staff.read', 'Read staff memberships'], ['staff.invite', 'Invite staff members'],
   ['staff.role.assign', 'Assign staff roles'], ['staff.suspend', 'Suspend staff memberships'],
   ['roles.read', 'Read roles'], ['roles.manage', 'Manage roles'], ['permissions.read', 'Read permissions'],
-  ['projects.read', 'Read company projects'], ['projects.create', 'Create projects'], ['projects.update', 'Update projects'],
+  ['projects.read', 'Read company projects'], ['projects.read.assigned', 'Read only assigned projects'], ['projects.create', 'Create projects'], ['projects.update', 'Update projects'],
   ['projects.publish', 'Publish projects'], ['catalogue.read', 'Read catalogue'], ['catalogue.manage', 'Manage catalogue'],
   ['enquiries.read', 'Read enquiries'], ['enquiries.update', 'Update enquiries'], ['bookings.read', 'Read bookings'],
   ['bookings.update', 'Update bookings'], ['audit.read', 'Read audit logs'],
@@ -15,7 +15,7 @@ const permissions = [
 const rolePermissions: Record<string, string[]> = {
   ADMIN: permissions.map(([key]) => key),
   MANAGER: ['company.read', 'staff.read', 'roles.read', 'projects.read', 'catalogue.read', 'enquiries.read', 'enquiries.update', 'bookings.read', 'bookings.update'],
-  DESIGNER: ['projects.read'],
+  DESIGNER: ['projects.read', 'projects.read.assigned'],
   CUSTOMER: [],
 };
 

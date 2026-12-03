@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Patch, Post, Param, Query, UseGuards } from '@nestjs/common';
 import { IsArray, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { PrismaService } from './prisma.service';
-import { AuthGuard, CurrentUser, Roles, RolesGuard } from './auth';
+import { AuthGuard, CurrentUser } from './auth';
 import { AuthorizationService } from './authorization.service';
 
 class ProjectDto {
@@ -29,8 +29,7 @@ class ProductDto {
 }
 
 @Controller('admin')
-@UseGuards(AuthGuard, RolesGuard)
-@Roles('ADMIN')
+@UseGuards(AuthGuard)
 export class AdminController {
   constructor(private prisma: PrismaService, private authorization: AuthorizationService) {}
 
@@ -38,7 +37,7 @@ export class AdminController {
     const context = await this.authorization.requirePermission(user.id, 'projects.read');
     const [totalProjects, publishedProjects, catalogueProducts, enquiries, consultationBookings, aiDesignSessions] = await this.prisma.$transaction([
       this.prisma.project.count({ where: { companyId: context.companyId } }), this.prisma.project.count({ where: { companyId: context.companyId, status: 'PUBLISHED' } }), this.prisma.catalogueProduct.count(),
-      this.prisma.enquiry.count(), this.prisma.consultationBooking.count(), this.prisma.chatSession.count(),
+      this.prisma.enquiry.count({ where: { assignedAdmin: { user: { memberships: { some: { companyId: context.companyId, status: 'ACTIVE' } } } } } }), this.prisma.consultationBooking.count({ where: { assignedAdmin: { user: { memberships: { some: { companyId: context.companyId, status: 'ACTIVE' } } } } } }), this.prisma.chatSession.count({ where: { user: { memberships: { some: { companyId: context.companyId, status: 'ACTIVE' } } } } }),
     ]);
     return { totalProjects, publishedProjects, catalogueProducts, enquiries, consultationBookings, aiDesignSessions };
   }
@@ -54,7 +53,7 @@ export class AdminController {
   @Post('projects') async createProject(@Body() dto: ProjectDto, @CurrentUser() user: any) {
     const context = await this.authorization.requirePermission(user.id, 'projects.create');
     const { media, ...data } = dto as any;
-    const created = await this.prisma.project.create({ data: { ...data, companyId: context.companyId, media: media?.length ? { create: media } : undefined } });
+    const created = await this.prisma.project.create({ data: { ...data, companyId: context.companyId, visibility: 'COMPANY', media: media?.length ? { create: media } : undefined } });
     await this.audit(user.id, 'CREATE', 'Project', created.id); return created;
   }
   @Patch('projects/:id') async updateProject(@Param('id') id: string, @Body() dto: Partial<ProjectDto>, @CurrentUser() user: any) {

@@ -56,8 +56,40 @@ export class AuthorizationService {
     const context = await this.requireContext(userId);
     const project = await this.prisma.project.findFirst({ where: { id: projectId, companyId: context.companyId } });
     if (!project) throw new NotFoundException('Project not found');
-    if (context.roleKeys.has('ADMIN') || context.permissions.has('projects.update')) return { context, project };
+    if (context.permissions.has('projects.update')) return { context, project };
     if (project.assignedDesignerUserId !== userId) throw new ForbiddenException('Project is not assigned to this designer');
     return { context, project };
+  }
+
+  async requireEnquiryAccess(userId: string, enquiryId: string) {
+    const context = await this.requirePermission(userId, 'enquiries.read');
+    const enquiry = await this.prisma.enquiry.findFirst({ where: { id: enquiryId, assignedAdmin: { user: { memberships: { some: { companyId: context.companyId, status: 'ACTIVE' } } } } } });
+    if (!enquiry) throw new NotFoundException('Enquiry not found');
+    return { context, enquiry };
+  }
+
+  async requireBookingAccess(userId: string, bookingId: string) {
+    const context = await this.requirePermission(userId, 'bookings.read');
+    const booking = await this.prisma.consultationBooking.findFirst({ where: { id: bookingId, assignedAdmin: { user: { memberships: { some: { companyId: context.companyId, status: 'ACTIVE' } } } } } });
+    if (!booking) throw new NotFoundException('Booking not found');
+    return { context, booking };
+  }
+
+  async requireDesignSessionAccess(userId: string, sessionId: string) {
+    const session = await (this.prisma as any).designSession.findFirst({ where: { id: sessionId, userId } });
+    if (!session) throw new NotFoundException('Design session not found');
+    return session;
+  }
+
+  async requireDesignRevisionAccess(userId: string, revisionId: string) {
+    const revision = await (this.prisma as any).designRevision.findFirst({ where: { id: revisionId, session: { userId } } });
+    if (!revision) throw new NotFoundException('Design revision not found');
+    return revision;
+  }
+
+  async requireCustomerCompanyAccess(userId: string, companyId: string) {
+    const membership = await (this.prisma as any).customerCompanyMembership.findFirst({ where: { userId, companyId, status: 'ACTIVE' } });
+    if (!membership) throw new NotFoundException('Company membership not found');
+    return membership;
   }
 }

@@ -4,6 +4,10 @@ Project: My First Home Interiors
 Purpose: Compare local migration files with read-only live `_prisma_migrations` evidence.  
 Current state: **BLOCKED – INSUFFICIENT DATABASE EVIDENCE**
 
+Superseding read-only inspection reached the configured PostgreSQL database and found the missing migration completed with checksum `8a44ac155edec48ddf19106b5a4723821ab1a5afb0601097d57388dc48a229a7`. It also found that local `0004` and `0005` have no database records and their effects are absent. Current state: **MIGRATION CONFLICT — DBA REVIEW REQUIRED**. The database record and checksum fields remain evidence-backed only for the inspected database; no execution or resolution was performed.
+
+Application remediation has since reduced verified API-level exposure, but does not change this worksheet's migration gate or establish database-level tenant isolation.
+
 ## Local Git recovery result
 
 - All local branches, remote-tracking refs, tags, reflogs, stashes, reachable commits, and Git objects were inspected read-only.

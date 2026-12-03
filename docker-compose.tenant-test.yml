@@ -1,0 +1,16 @@
+services:
+  tenant-postgres-test:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: my_first_home_interiors_tenant_test
+      POSTGRES_USER: tenant_test
+      POSTGRES_PASSWORD: tenant_test_password
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tenant_test -d my_first_home_interiors_tenant_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+    tmpfs:
+      - /var/lib/postgresql/data

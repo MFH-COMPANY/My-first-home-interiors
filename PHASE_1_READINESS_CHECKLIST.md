@@ -3,6 +3,8 @@
 Phase 1 scope: identity, company membership, authorization and RBAC.  
 Current decision: **NOT AUTHORISED — INSUFFICIENT DATABASE EVIDENCE**
 
+Superseding finding: read-only PostgreSQL inspection is now available, but it demonstrates a migration-line conflict rather than readiness. The current decision is **MIGRATION CONFLICT — DBA REVIEW REQUIRED**; Phase 1 remains unauthorised.
+
 ## Mandatory gates
 
 | Gate | Required evidence | Current status | Owner/action |
