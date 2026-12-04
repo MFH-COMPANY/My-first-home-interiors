@@ -50,7 +50,8 @@ The API is served under `/api` and defaults to port `4000`.
 - `GET|POST /api/admin/catalogue` and `PATCH /api/admin/catalogue/:id` (ADMIN)
 - `GET|POST /api/admin/knowledge` and `GET /api/admin/audit-logs` (ADMIN)
 - `POST /api/admin/knowledge/:id/reindex` and `DELETE /api/admin/knowledge/:id` (ADMIN)
-- `POST /api/chat/sessions`, `GET /api/chat/sessions`, `GET /api/chat/sessions/:id`, `POST /api/chat/messages` (customer Bearer token)
+- `POST /api/chat/sessions`, `GET /api/chat/sessions`, `GET /api/chat/sessions/:id`, `POST /api/chat/messages` (internal staff only: active OWNER/ADMIN, or MANAGER with explicit `design_studio.access`)
+- `POST /api/public-assistant/messages` (stateless public assistant; never creates or reads internal sessions)
 - `POST /api/uploads/admin` (ADMIN, multipart `file`, `entity`, `entityId`)
 
 Project, catalogue, booking, and customer APIs should be expanded from the same Prisma models as the corresponding frontend flows are connected. No endpoint returns a fabricated persistence success: writes go through Prisma and surface database/storage failures.
@@ -69,6 +70,6 @@ Run `npm run prisma:seed` after migration to create the requested catalogue taxo
 - Booking confirmation/rescheduling runs at serializable transaction isolation and rechecks confirmed slots.
 - Configure a real content-signature scanner before accepting untrusted production uploads; the current boundary validates declared MIME, size and authenticated ownership but does not yet inspect magic bytes.
 
-## Real AI smoke test
+## AI access model
 
-The assistant requires an authenticated customer access token. Register or log in through `/api/auth/register` or `/api/auth/login`, store the returned access token, then call `/api/chat/messages` with `{"message":"Help me choose a living room sofa"}` and the header `Authorization: Bearer <token>`. A successful response contains a persisted assistant message and only database-backed `products`/`projects`. Without a configured key, the endpoint returns a clear `503` and does not fabricate an answer.
+Internal Design Studio routes require an authenticated token whose company context resolves to an active staff membership. Customer, Vendor, Site Engineer and Designer memberships are denied. Public visitors should use `/api/public-assistant/messages`, which is stateless and isolated from internal sessions. Without a configured key, either assistant returns a clear `503` and does not fabricate an answer.

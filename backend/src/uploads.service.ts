@@ -5,7 +5,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { PrismaService } from './prisma.service';
 import { randomUUID } from 'crypto';
 
-const allowed = new Set(['image/jpeg','image/png','image/webp','video/mp4','video/quicktime']);
+const allowed = new Set(['image/jpeg','image/png','image/webp','video/mp4','video/quicktime','application/pdf']);
 @Injectable()
 export class UploadsService {
   private client: S3Client;
@@ -27,10 +27,24 @@ export class UploadsService {
     return this.prisma.catalogueProductImage.create({ data: { productId: entityId, url, altText: file.originalname } });
   }
 
+  async savePrivateDeliveryUpload(file: Express.Multer.File, projectId: string) {
+    const max = Number(this.config.get('MAX_UPLOAD_BYTES', 50_000_000));
+    if (!file || !allowed.has(file.mimetype)) throw new BadRequestException('Unsupported design file type');
+    if (file.size > max) throw new BadRequestException('File exceeds maximum size');
+    const key = `private/delivery-project/${projectId}/${randomUUID()}-${file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    await this.client.send(new PutObjectCommand({ Bucket: this.config.getOrThrow('R2_BUCKET'), Key: key, Body: file.buffer, ContentType: file.mimetype }));
+    return { storageKey: key, mimeType: file.mimetype, byteSize: file.size };
+  }
+
   async getPrivateRoomUpload(userId: string, uploadId: string) {
     const upload = await this.prisma.roomUpload.findFirst({ where: { id: uploadId, userId } });
     if (!upload) throw new BadRequestException('Upload not found');
     const url = await getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.config.getOrThrow('R2_BUCKET'), Key: upload.storageKey }), { expiresIn: 300 });
     return { id: upload.id, mimeType: upload.mimeType, byteSize: upload.byteSize, expiresIn: 300, url };
+  }
+
+  async getPrivateDeliveryUpload(document: { storageKey: string; mimeType?: string | null; name: string }) {
+    const url = await getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.config.getOrThrow('R2_BUCKET'), Key: document.storageKey }), { expiresIn: 300 });
+    return { name: document.name, mimeType: document.mimeType, expiresIn: 300, url };
   }
 }

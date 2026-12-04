@@ -57,6 +57,20 @@ export class AuthorizationService {
     return context;
   }
 
+  /**
+   * AI Design Studio is an internal company capability. A legacy User.role or
+   * a customer membership is never sufficient; the decision must come from
+   * the authenticated user's active staff membership and its assignments.
+   */
+  async requireDesignStudioAccess(userId: string, requestedCompanyId?: string) {
+    const context = await this.requireContext(userId, requestedCompanyId);
+    const internalRole = [...context.roleKeys].some(role => ['OWNER', 'ADMIN', 'MANAGER'].includes(role));
+    if (!internalRole || !context.permissions.has('design_studio.access')) {
+      throw new ForbiddenException('AI Design Studio access denied');
+    }
+    return context;
+  }
+
   async requireCompany(userId: string, companyId: string) {
     const context = await this.requireContext(userId);
     if (context.companyId !== companyId) throw new ForbiddenException('Company access denied');
