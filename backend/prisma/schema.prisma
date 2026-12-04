@@ -150,6 +150,9 @@ model User {
   uploadedProjectDocuments ProjectDocument[]           @relation("ProjectDocumentUploader")
   projectActivities        ProjectActivity[]           @relation("ProjectActivityActor")
   projectProgressUpdates   ProjectProgressUpdate[]     @relation("ProjectProgressAuthor")
+  designBriefs              DesignBrief[]
+  quotationAcceptances      QuotationAcceptance[]
+  quotationsAsCustomer      Quotation[]             @relation("QuotationCustomer")
 
   @@index([role])
 }
@@ -211,6 +214,7 @@ model Company {
   vendorSubmissions   VendorProductSubmission[]
   vendorInvitations   VendorInvitation[]
   vendorPayments      VendorPayment[]
+  designBriefs        DesignBrief[]
 }
 
 model StaffMembership {
@@ -540,12 +544,143 @@ model Quotation {
   approvedByUserId          String?
   createdAt                 DateTime         @default(now())
   updatedAt                 DateTime         @updatedAt
+  customerId                String?
+  briefId                   String?
+  currentVersion            Int              @default(1)
+  expiresAt                 DateTime?
+  acceptedAt                DateTime?
+  withdrawnAt               DateTime?
   company                   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
   project                   Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
   deliveryProject           DeliveryProject? @relation("DeliveryProjectQuotations", fields: [deliveryProjectId], references: [id], onDelete: SetNull)
   acceptedByDeliveryProject DeliveryProject? @relation("AcceptedDeliveryQuotation")
+  customer                  User?            @relation("QuotationCustomer", fields: [customerId], references: [id], onDelete: SetNull)
+  brief                     DesignBrief?     @relation(fields: [briefId], references: [id], onDelete: SetNull)
+  versions                  QuotationVersion[]
+  acceptances               QuotationAcceptance[]
+  reviewEvents              QuotationReviewEvent[]
 
   @@index([companyId, status])
+}
+
+model DesignBrief {
+  id                  String   @id @default(cuid())
+  companyId           String
+  customerId          String
+  roomType            String
+  dimensions          Json?
+  preferredStyle      String?
+  colourPreferences   Json?
+  budgetMinCents      Int?
+  budgetMaxCents      Int?
+  requiredFurniture   Json?
+  requiredMaterials   Json?
+  specialRequirements String?
+  location            String?
+  projectDetails      Json?
+  status              String   @default("DRAFT")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  company             Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer            User     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  uploads             RoomUpload[]
+  analyses            RoomAnalysis[]
+  quotations          Quotation[]
+  @@index([companyId, customerId, createdAt])
+}
+
+model QuotationVersion {
+  id                  String   @id @default(cuid())
+  quotationId         String
+  version             Int
+  status              String   @default("DRAFT")
+  calculationVersion  String   @default("v1")
+  currency            String   @default("INR")
+  subtotalCents       Int
+  labourCents         Int
+  installationCents   Int
+  transportationCents Int
+  taxCents            Int
+  contingencyCents    Int
+  marginCents         Int
+  totalCents          Int
+  inputs              Json
+  assumptions         Json
+  priceStatus         String   @default("VERIFIED")
+  approvedAt          DateTime?
+  approvedByUserId    String?
+  rejectedAt          DateTime?
+  createdAt           DateTime @default(now())
+  quotation           Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  packages            QuotationPackage[]
+  acceptances         QuotationAcceptance[]
+  @@unique([quotationId, version])
+  @@index([quotationId, status])
+}
+
+model QuotationPackage {
+  id                  String   @id @default(cuid())
+  versionId           String
+  name                String
+  description         String
+  includedServices    Json
+  exclusions          Json
+  assumptions         Json
+  subtotalCents       Int
+  labourCents         Int
+  installationCents   Int
+  transportationCents Int
+  taxCents            Int
+  contingencyCents    Int
+  marginCents         Int
+  totalCents          Int
+  version             QuotationVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  lines               QuotationLine[]
+  @@index([versionId, name])
+}
+
+model QuotationLine {
+  id              String   @id @default(cuid())
+  packageId       String
+  productId       String?
+  description     String
+  quantity        Int
+  unit            String
+  unitPriceCents  Int?
+  wastageBps      Int      @default(0)
+  extendedCents   Int
+  priceSource     String?
+  priceVerifiedAt DateTime?
+  assumptions     Json?
+  package         QuotationPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  product         CatalogueProduct? @relation(fields: [productId], references: [id], onDelete: Restrict)
+  @@index([packageId])
+  @@index([productId])
+}
+
+model QuotationAcceptance {
+  id          String   @id @default(cuid())
+  quotationId String
+  versionId   String
+  customerId  String
+  acceptedAt  DateTime @default(now())
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Restrict)
+  version     QuotationVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  customer    User @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  deliveryProject DeliveryProject?
+  @@unique([quotationId, customerId])
+  @@index([customerId, acceptedAt])
+}
+
+model QuotationReviewEvent {
+  id          String   @id @default(cuid())
+  quotationId String
+  actorUserId String
+  action      String
+  note        String?
+  createdAt   DateTime @default(now())
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  @@index([quotationId, createdAt])
 }
 
 model DeliveryProject {
@@ -569,6 +704,9 @@ model DeliveryProject {
   customer                User                        @relation("DeliveryProjectCustomer", fields: [customerId], references: [id], onDelete: Restrict)
   creator                 User                        @relation("DeliveryProjectCreator", fields: [createdBy], references: [id], onDelete: Restrict)
   acceptedQuotation       Quotation?                  @relation("AcceptedDeliveryQuotation", fields: [acceptedQuotationId], references: [id], onDelete: SetNull)
+  quotationAcceptanceId   String?                      @unique
+  acceptedQuotationSnapshot Json?
+  quotationAcceptance     QuotationAcceptance?         @relation(fields: [quotationAcceptanceId], references: [id], onDelete: SetNull)
   assignments             DeliveryProjectAssignment[]
   milestones              ProjectMilestone[]
   tasks                   ProjectTask[]
@@ -734,6 +872,7 @@ model CatalogueProduct {
   status       PublicationStatus       @default(DRAFT)
   createdAt    DateTime                @default(now())
   updatedAt    DateTime                @updatedAt
+  priceVerifiedAt DateTime?
   category     CatalogueCategory       @relation(fields: [categoryId], references: [id])
   company      Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
   supplierVendor VendorProfile? @relation(fields: [supplierVendorId], references: [id], onDelete: SetNull)
@@ -743,6 +882,7 @@ model CatalogueProduct {
   submissions  VendorProductSubmission[]
   projectSelections ProjectCatalogueSelection[]
   procurementRequests ProcurementRequest[]
+  quotationLines QuotationLine[]
 
   @@index([categoryId, status])
   @@index([companyId, visibility, status])
@@ -977,9 +1117,11 @@ model RoomUpload {
   consentAt     DateTime
   createdAt     DateTime       @default(now())
   sessionId     String?
+  briefId       String?
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   analysis      RoomAnalysis?
   designSession DesignSession? @relation("SessionUploads", fields: [sessionId], references: [id], onDelete: SetNull)
+  brief         DesignBrief?   @relation(fields: [briefId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
 }
@@ -994,9 +1136,11 @@ model RoomAnalysis {
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
   sessionId     String?
+  briefId       String?
   roomUpload    RoomUpload         @relation(fields: [roomUploadId], references: [id], onDelete: Cascade)
   generations   DesignGeneration[]
   designSession DesignSession?     @relation("SessionAnalyses", fields: [sessionId], references: [id], onDelete: Cascade)
+  brief         DesignBrief?      @relation(fields: [briefId], references: [id], onDelete: Cascade)
 }
 
 model DesignGeneration {

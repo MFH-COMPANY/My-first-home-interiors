@@ -15,7 +15,7 @@ NestJS + Prisma + PostgreSQL backend for the existing Vite frontend.
 ## Setup
 
 1. Create a PostgreSQL database.
-2. Copy `.env.example` to `.env` and provide real secrets and R2 credentials.
+2. Copy `.env.example` to `.env` and provide real secrets and R2 credentials. The local main Docker PostgreSQL target is host port `5433`; tenant-test uses `55432`.
 3. Install dependencies: `npm install`.
 4. Generate Prisma client: `npm run prisma:generate`.
 5. Apply committed migrations: `npm run prisma:deploy` (or create a new development migration with `npx prisma migrate dev --name describe-change`).

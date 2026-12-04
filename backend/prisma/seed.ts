@@ -12,7 +12,7 @@ const permissions = [
   ['enquiries.read', 'Read enquiries'], ['enquiries.update', 'Update enquiries'], ['bookings.read', 'Read bookings'],
   ['bookings.update', 'Update bookings'], ['audit.read', 'Read audit logs'],
   ['company.manage', 'Manage company administration'], ['staff.assign', 'Assign staff and projects'],
-  ['design_studio.access', 'Access AI Design Studio'], ['quotation.create', 'Create quotations'],
+    ['design_studio.access', 'Access AI Design Studio'], ['quotation.read', 'Read quotations'], ['quotation.create', 'Create quotations'],
   ['quotation.approve', 'Approve quotations'], ['finance.read', 'Read permitted financial information'],
   ['finance.approve', 'Approve sensitive financial actions'], ['procurement.request', 'Request project materials'],
   ['procurement.approve', 'Approve material requests'], ['vendor.orders.read', 'Read assigned purchase orders'],
@@ -28,7 +28,7 @@ const rolePermissions: Record<string, string[]> = {
   // legacy User.role value never creates a company membership automatically.
   ADMIN: permissions.map(([key]) => key),
   OWNER: permissions.map(([key]) => key),
-  MANAGER: ['company.read', 'staff.read', 'roles.read', 'projects.read', 'projects.read.assigned', 'projects.update', 'staff.assign', 'catalogue.read', 'catalogue.manage', 'vendors.read', 'vendors.invite', 'vendors.verify', 'vendors.manage', 'vendors.approve', 'enquiries.read', 'enquiries.update', 'bookings.read', 'bookings.update', 'procurement.approve', 'quotation.create'],
+    MANAGER: ['company.read', 'staff.read', 'roles.read', 'projects.read', 'projects.read.assigned', 'projects.update', 'staff.assign', 'catalogue.read', 'catalogue.manage', 'vendors.read', 'vendors.invite', 'vendors.verify', 'vendors.manage', 'vendors.approve', 'enquiries.read', 'enquiries.update', 'bookings.read', 'bookings.update', 'procurement.approve', 'quotation.read', 'quotation.create'],
   VENDOR: ['vendor.orders.read', 'vendor.updates.write'],
   SITE_ENGINEER: ['projects.read.assigned', 'site.reports.write', 'procurement.request', 'site.materials.receive', 'site.attendance.write', 'catalogue.read'],
   DESIGNER: ['projects.read.assigned', 'design.manage.assigned', 'catalogue.read'],

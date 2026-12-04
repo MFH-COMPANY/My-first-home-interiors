@@ -1,0 +1,18 @@
+services:
+  postgres-mfh:
+    container_name: postgres-mfh
+    image: postgres:16
+    network_mode: bridge
+    restart: "no"
+    environment:
+      POSTGRES_DB: my_first_home_interiors
+      POSTGRES_PASSWORD: ${MFH_POSTGRES_PASSWORD:?MFH_POSTGRES_PASSWORD must be supplied outside this file}
+    ports:
+      - "5433:5432"
+    volumes:
+      - mfh_data:/var/lib/postgresql/data
+
+volumes:
+  mfh_data:
+    external: true
+    name: d23916562a17362d767ef02c15113d65447fcde53b66f778269afce9d4019c17
