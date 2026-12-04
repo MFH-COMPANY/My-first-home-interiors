@@ -62,3 +62,7 @@ Use only a read-only role against an explicitly identified approved live target.
 ## Gate
 
 The evidence gap remains a hard Phase 0 gate. Phase 0 is not approved and production migration readiness is not claimed.
+
+## Local verification update (2026-12-04)
+
+The local Docker target was rechecked on port 5433. The backup checksum matched, recovery contained the same 31 public tables and all 31 row counts matched, and the tenant-test rehearsal completed successfully. These results reduce local verification gaps but do not replace the missing independent DBA exports or historical SQL.

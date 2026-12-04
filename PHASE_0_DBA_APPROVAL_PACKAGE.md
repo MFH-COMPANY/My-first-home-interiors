@@ -1,6 +1,6 @@
 # Phase 0 DBA approval package
 
-Status: **PHASE 0 BLOCKED — LIVE DBA EVIDENCE NOT SUPPLIED**
+Status: **STATUS B — HISTORICAL MIGRATION NOT RECOVERED; DBA EVIDENCE PACKAGE READY**
 
 Date: 2026-12-04. This package includes read-only inspection of the local Docker database only. No external or production database was contacted. No historical migration SQL or application data was changed.
 
@@ -14,6 +14,18 @@ Date: 2026-12-04. This package includes read-only inspection of the local Docker
 | Historical report claim | Statement present in an older repository report; not independently re-executed live in this review. |
 | Missing evidence | Required live export or authoritative artifact is absent. |
 | Recommendation | Future DBA/product/security decision; not an approved migration action. |
+
+## Historical migration search result
+
+The exact source for `20261125182742_add_design_studio_sessions_and_revisions` was searched in all available project evidence:
+
+- All local branches and remotes: `main`, `feature/implementing`, `feature/rohit`, `backup-remote-main`, `origin/main`, `origin/feature/implementing`, and `origin/feature/rohit`.
+- Git tags: none present.
+- Full Git history, reflogs, and unreachable Git objects: no matching migration path or object.
+- Workspace SQL, migration directories, reports, archives, and backup files: no exact SQL source.
+- Related local source: `0006_design_studio_reconciliation` exists, but its SQL and checksum differ and its header explicitly says it is not the missing historical migration.
+
+The historical checksum observed in the main database is `8a44ac155edec48ddf19106b5a4723821ab1a5afb0601097d57388dc48a229a7`. It cannot be independently recomputed without the original SQL. No replacement or checksum-matched file was created.
 
 ## Executive conclusion
 
@@ -101,6 +113,24 @@ Must not be assumed:
 - Existing AI models are not treated as reconstructed historical SQL.
 - Local `0004`/`0005` are not applied, skipped, or reconciled based on reports alone.
 
+## Read-only evidence collected in this execution
+
+The guarded collector [collect-phase0-readonly-evidence.ps1](./scripts/collect-phase0-readonly-evidence.ps1) ran successfully against the verified `postgres-mfh` / `my_first_home_interiors` target. It writes no database state and exports no credentials. The timestamped output is [phase-0-evidence/main-20261204T155312Z/](./phase-0-evidence/main-20261204T155312Z/).
+
+Collected files include database identity, extensions, `_prisma_migrations`, public relations, columns, indexes, constraints, enums, sequences, estimated and exact table counts, Design Studio columns, and ownership-related columns. The exact-count export contains all 31 public tables. The export is local-Docker evidence, not an independent production DBA attestation.
+
+A read-only Prisma schema diff was also saved as `13_prisma_main_to_schema_diff.sql` in the same evidence directory. It reports 9 enum creations, 39 table creations, 8 altered tables, 7 column drops, 2 index drops, and 85 foreign-key additions when comparing the actual main database to the current Prisma schema. This is evidence of substantial divergence, not an executable reconciliation plan; the generated SQL was not applied.
+
+## Reconciliation option assessment
+
+| Option | Feasibility | Data impact | Decision |
+|---|---|---|---|
+| Recover exact historical SQL | Not feasible from currently available evidence. | None if no change is made. | Keep searching only if a new authoritative artifact appears; never reconstruct from table similarity. |
+| Formal schema baseline | Technically possible only after a complete live catalog review and explicit DBA approval. A baseline of the current 31-table main schema would preserve current data but would not by itself provide the company/RBAC, delivery, vendor, or quotation structures expected by the current Prisma schema. | Potentially data-preserving, but the baseline and future clean-install lineage would need a documented ownership decision. | Not ready for execution. It cannot be used to hide the historical row or mark unknown migrations applied. |
+| New forward-only reconciliation | The safest eventual direction after catalog comparison: preserve existing main history, create reviewed additive migrations for missing structures, and handle existing Design Studio objects explicitly rather than replaying `0006` blindly. | Additive where proven; company ownership, uniqueness changes, `0003` embedding behavior, and foreign keys may affect existing data and require mapping/constraint review. | Recommended direction, pending live catalog, data mapping, DBA approval, and a disposable rehearsal from representative fixtures. |
+
+The local numeric chain cannot be replayed directly on main because the historical database already contains Design Studio objects while local `0006` creates them. A future approved plan must account for this conflict without rewriting history or changing checksums.
+
 ## Disposable database verification
 
 Target: isolated compose service `tenant-postgres-test`, database `my_first_home_interiors_tenant_test`, host port `55432`. Credentials are intentionally omitted.
@@ -110,7 +140,8 @@ Target: isolated compose service `tenant-postgres-test`, database `my_first_home
 - No timestamped Design Studio migration row.
 - Catalog contains Company, StaffMembership, CustomerCompanyMembership, VendorProfile, DeliveryProject, public Project, catalogue, quotation, AI design, DesignSession and DesignRevision tables.
 - Prisma validation and client generation passed.
-- Database-backed integrity tests passed individually. The repository Jest invocation completed only partial visible output and did not produce a complete auditable suite summary; full backend test success is not claimed.
+- Database-backed integrity tests passed individually. Backend Jest executed 20 suites and 66 tests: all 20 suites and all 66 tests passed, with no failures or skipped tests reported.
+- The tenant-test rehearsal script exited 0 after clean replay, integrity checks, negative mapping tests, dry-run backfill, Jest, backend build, and cleanup.
 - Frontend and backend builds passed.
 
 This is disposable verification only. It is not live verification.

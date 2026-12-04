@@ -6,6 +6,17 @@ This status is synchronized with [PHASE_0_DBA_APPROVAL_PACKAGE.md](./PHASE_0_DBA
 
 ## Confirmed findings
 
+## Current execution result (2026-12-04)
+
+Final status: **STATUS B — TECHNICAL RECONCILIATION READY; OWNER/DBA APPROVAL REQUIRED**.
+
+- Main PostgreSQL is available at `localhost:5433`, database `my_first_home_interiors`, PostgreSQL 16.16, on the existing `postgres-mfh` volume.
+- The backup checksum matches the recorded SHA-256. `pg_restore --list` succeeded; recovery contains the same 31 public tables and matching row counts for all 31 tables.
+- Tenant-test is isolated at `localhost:55432`. A clean replay applied local migrations `0001`–`0013`; tenant isolation, IDOR denial, negative mapping tests, and backfill dry-run passed.
+- Jest executed 20 suites / 66 tests with all passing. Backend build, frontend build, and `git diff --check` passed.
+- Main `prisma migrate status` remains intentionally non-zero because local `0004`–`0013` are pending and the database-only timestamped migration is not present locally. No main migration, reset, resolve, push, backfill, or DDL/DML was executed.
+- A guarded read-only evidence export and a non-executed Prisma schema diff were saved under `phase-0-evidence/main-20261204T155312Z/`. The diff confirms substantial divergence and is not an approved migration script.
+
 - The current workspace contains 13 local migration directories, `0001` through `0013`; `0013` is untracked.
 - Local SHA-256 values are recorded in the approval package. They are not live checksums.
 - The isolated disposable tenant-test database replayed all 13 local migrations successfully, with 13 completed `_prisma_migrations` rows and no timestamped Design Studio row.

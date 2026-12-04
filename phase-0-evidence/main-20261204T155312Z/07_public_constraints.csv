@@ -1,0 +1,64 @@
+﻿schema_name,table_name,conname,constraint_type,definition,convalidated
+public,Admin,Admin_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,Admin,Admin_userId_fkey,FOREIGN KEY,"FOREIGN KEY (""userId"") REFERENCES ""User""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,AuditLog,AuditLog_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,CatalogueCategory,CatalogueCategory_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,CatalogueProduct,CatalogueProduct_categoryId_fkey,FOREIGN KEY,"FOREIGN KEY (""categoryId"") REFERENCES ""CatalogueCategory""(id) ON UPDATE CASCADE ON DELETE RESTRICT",t
+public,CatalogueProduct,CatalogueProduct_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,CatalogueProductImage,CatalogueProductImage_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,CatalogueProductImage,CatalogueProductImage_productId_fkey,FOREIGN KEY,"FOREIGN KEY (""productId"") REFERENCES ""CatalogueProduct""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,ChatMessage,ChatMessage_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,ChatMessage,ChatMessage_sessionId_fkey,FOREIGN KEY,"FOREIGN KEY (""sessionId"") REFERENCES ""ChatSession""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,ChatSession,ChatSession_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,ChatSession,ChatSession_userId_fkey,FOREIGN KEY,"FOREIGN KEY (""userId"") REFERENCES ""User""(id) ON UPDATE CASCADE ON DELETE SET NULL",t
+public,ConsultationBooking,ConsultationBooking_assignedAdminId_fkey,FOREIGN KEY,"FOREIGN KEY (""assignedAdminId"") REFERENCES ""Admin""(id) ON UPDATE CASCADE ON DELETE SET NULL",t
+public,ConsultationBooking,ConsultationBooking_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,ConsultationBooking,ConsultationBooking_projectId_fkey,FOREIGN KEY,"FOREIGN KEY (""projectId"") REFERENCES ""Project""(id) ON UPDATE CASCADE ON DELETE SET NULL",t
+public,ConsultationBooking,ConsultationBooking_userId_fkey,FOREIGN KEY,"FOREIGN KEY (""userId"") REFERENCES ""User""(id) ON UPDATE CASCADE ON DELETE SET NULL",t
+public,CustomerProfile,CustomerProfile_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,CustomerProfile,CustomerProfile_userId_fkey,FOREIGN KEY,"FOREIGN KEY (""userId"") REFERENCES ""User""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,DesignGeneration,DesignGeneration_analysisId_fkey,FOREIGN KEY,"FOREIGN KEY (""analysisId"") REFERENCES ""RoomAnalysis""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,DesignGeneration,DesignGeneration_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,DesignProduct,DesignProduct_designId_fkey,FOREIGN KEY,"FOREIGN KEY (""designId"") REFERENCES ""GeneratedDesign""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,DesignProduct,DesignProduct_pkey,PRIMARY KEY,"PRIMARY KEY (""designId"", ""productId"")",t
+public,DesignProduct,DesignProduct_productId_fkey,FOREIGN KEY,"FOREIGN KEY (""productId"") REFERENCES ""CatalogueProduct""(id) ON UPDATE CASCADE ON DELETE RESTRICT",t
+public,DesignRevision,DesignRevision_designId_fkey,FOREIGN KEY,"FOREIGN KEY (""designId"") REFERENCES ""GeneratedDesign""(id) ON UPDATE CASCADE ON DELETE SET NULL",t
+public,DesignRevision,DesignRevision_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,DesignRevision,DesignRevision_sessionId_fkey,FOREIGN KEY,"FOREIGN KEY (""sessionId"") REFERENCES ""DesignSession""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,DesignSession,DesignSession_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,DesignSession,DesignSession_userId_fkey,FOREIGN KEY,"FOREIGN KEY (""userId"") REFERENCES ""User""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,Enquiry,Enquiry_assignedAdminId_fkey,FOREIGN KEY,"FOREIGN KEY (""assignedAdminId"") REFERENCES ""Admin""(id) ON UPDATE CASCADE ON DELETE SET NULL",t
+public,Enquiry,Enquiry_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,Enquiry,Enquiry_userId_fkey,FOREIGN KEY,"FOREIGN KEY (""userId"") REFERENCES ""User""(id) ON UPDATE CASCADE ON DELETE SET NULL",t
+public,GeneratedDesign,GeneratedDesign_generationId_fkey,FOREIGN KEY,"FOREIGN KEY (""generationId"") REFERENCES ""DesignGeneration""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,GeneratedDesign,GeneratedDesign_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,KnowledgeChunk,KnowledgeChunk_documentId_fkey,FOREIGN KEY,"FOREIGN KEY (""documentId"") REFERENCES ""KnowledgeDocument""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,KnowledgeChunk,KnowledgeChunk_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,KnowledgeDocument,KnowledgeDocument_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,Material,Material_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,PricingPackage,PricingPackage_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,Project,Project_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,ProjectMedia,ProjectMedia_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,ProjectMedia,ProjectMedia_projectId_fkey,FOREIGN KEY,"FOREIGN KEY (""projectId"") REFERENCES ""Project""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,RoomAnalysis,RoomAnalysis_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,RoomAnalysis,RoomAnalysis_roomUploadId_fkey,FOREIGN KEY,"FOREIGN KEY (""roomUploadId"") REFERENCES ""RoomUpload""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,RoomAnalysis,RoomAnalysis_sessionId_fkey,FOREIGN KEY,"FOREIGN KEY (""sessionId"") REFERENCES ""DesignSession""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,RoomUpload,RoomUpload_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,RoomUpload,RoomUpload_sessionId_fkey,FOREIGN KEY,"FOREIGN KEY (""sessionId"") REFERENCES ""DesignSession""(id) ON UPDATE CASCADE ON DELETE SET NULL",t
+public,RoomUpload,RoomUpload_userId_fkey,FOREIGN KEY,"FOREIGN KEY (""userId"") REFERENCES ""User""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,SavedDesign,SavedDesign_designId_fkey,FOREIGN KEY,"FOREIGN KEY (""designId"") REFERENCES ""GeneratedDesign""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,SavedDesign,SavedDesign_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,SavedDesign,SavedDesign_userId_fkey,FOREIGN KEY,"FOREIGN KEY (""userId"") REFERENCES ""User""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,Service,Service_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,Session,Session_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,Session,Session_userId_fkey,FOREIGN KEY,"FOREIGN KEY (""userId"") REFERENCES ""User""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,Testimonial,Testimonial_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,Testimonial,Testimonial_projectId_fkey,FOREIGN KEY,"FOREIGN KEY (""projectId"") REFERENCES ""Project""(id) ON UPDATE CASCADE ON DELETE SET NULL",t
+public,User,User_pkey,PRIMARY KEY,PRIMARY KEY (id),t
+public,_CatalogueProductToMaterial,_CatalogueProductToMaterial_AB_pkey,PRIMARY KEY,"PRIMARY KEY (""A"", ""B"")",t
+public,_CatalogueProductToMaterial,_CatalogueProductToMaterial_A_fkey,FOREIGN KEY,"FOREIGN KEY (""A"") REFERENCES ""CatalogueProduct""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,_CatalogueProductToMaterial,_CatalogueProductToMaterial_B_fkey,FOREIGN KEY,"FOREIGN KEY (""B"") REFERENCES ""Material""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,_ProjectToService,_ProjectToService_AB_pkey,PRIMARY KEY,"PRIMARY KEY (""A"", ""B"")",t
+public,_ProjectToService,_ProjectToService_A_fkey,FOREIGN KEY,"FOREIGN KEY (""A"") REFERENCES ""Project""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,_ProjectToService,_ProjectToService_B_fkey,FOREIGN KEY,"FOREIGN KEY (""B"") REFERENCES ""Service""(id) ON UPDATE CASCADE ON DELETE CASCADE",t
+public,_prisma_migrations,_prisma_migrations_pkey,PRIMARY KEY,PRIMARY KEY (id),t

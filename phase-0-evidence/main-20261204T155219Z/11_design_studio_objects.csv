@@ -1,0 +1,50 @@
+﻿table_name,column_name,data_type,is_nullable,column_default
+DesignRevision,id,text,NO,
+DesignRevision,sessionId,text,NO,
+DesignRevision,designId,text,YES,
+DesignRevision,prompt,text,NO,
+DesignRevision,status,USER-DEFINED,NO,"'QUEUED'::""JobStatus"""
+DesignRevision,imageUrl,text,YES,
+DesignRevision,createdAt,timestamp without time zone,NO,CURRENT_TIMESTAMP
+DesignSession,id,text,NO,
+DesignSession,userId,text,NO,
+DesignSession,roomType,text,NO,
+DesignSession,dimensions,jsonb,YES,
+DesignSession,style,text,NO,
+DesignSession,budgetCents,integer,YES,
+DesignSession,colours,jsonb,YES,
+DesignSession,requirements,text,YES,
+DesignSession,status,USER-DEFINED,NO,"'QUEUED'::""JobStatus"""
+DesignSession,consentAt,timestamp without time zone,NO,
+DesignSession,confirmedAt,timestamp without time zone,YES,
+DesignSession,createdAt,timestamp without time zone,NO,CURRENT_TIMESTAMP
+DesignSession,updatedAt,timestamp without time zone,NO,
+GeneratedDesign,id,text,NO,
+GeneratedDesign,generationId,text,NO,
+GeneratedDesign,name,text,NO,
+GeneratedDesign,description,text,NO,
+GeneratedDesign,imageUrl,text,YES,
+GeneratedDesign,isConceptual,boolean,NO,true
+GeneratedDesign,createdAt,timestamp without time zone,NO,CURRENT_TIMESTAMP
+GeneratedDesign,budgetEstimateCents,integer,YES,
+GeneratedDesign,lighting,jsonb,YES,
+GeneratedDesign,materials,jsonb,YES,
+GeneratedDesign,suitableBecause,text,YES,
+RoomAnalysis,id,text,NO,
+RoomAnalysis,roomUploadId,text,NO,
+RoomAnalysis,status,USER-DEFINED,NO,"'QUEUED'::""JobStatus"""
+RoomAnalysis,roomType,text,YES,
+RoomAnalysis,observations,jsonb,YES,
+RoomAnalysis,uncertainty,jsonb,YES,
+RoomAnalysis,createdAt,timestamp without time zone,NO,CURRENT_TIMESTAMP
+RoomAnalysis,updatedAt,timestamp without time zone,NO,
+RoomAnalysis,sessionId,text,YES,
+RoomUpload,id,text,NO,
+RoomUpload,userId,text,NO,
+RoomUpload,kind,USER-DEFINED,NO,
+RoomUpload,storageKey,text,NO,
+RoomUpload,mimeType,text,NO,
+RoomUpload,byteSize,integer,NO,
+RoomUpload,consentAt,timestamp without time zone,NO,
+RoomUpload,createdAt,timestamp without time zone,NO,CURRENT_TIMESTAMP
+RoomUpload,sessionId,text,YES,

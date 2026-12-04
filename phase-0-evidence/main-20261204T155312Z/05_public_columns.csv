@@ -1,0 +1,233 @@
+﻿table_name,ordinal_position,column_name,data_type,udt_schema,udt_name,is_nullable,column_default
+Admin,1,id,text,pg_catalog,text,NO,
+Admin,2,userId,text,pg_catalog,text,NO,
+Admin,3,displayName,text,pg_catalog,text,NO,
+AuditLog,1,id,text,pg_catalog,text,NO,
+AuditLog,2,actorUserId,text,pg_catalog,text,YES,
+AuditLog,3,action,text,pg_catalog,text,NO,
+AuditLog,4,entity,text,pg_catalog,text,NO,
+AuditLog,5,entityId,text,pg_catalog,text,YES,
+AuditLog,6,metadata,jsonb,pg_catalog,jsonb,YES,
+AuditLog,7,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+CatalogueCategory,1,id,text,pg_catalog,text,NO,
+CatalogueCategory,2,name,text,pg_catalog,text,NO,
+CatalogueCategory,3,slug,text,pg_catalog,text,NO,
+CatalogueProduct,1,id,text,pg_catalog,text,NO,
+CatalogueProduct,2,categoryId,text,pg_catalog,text,NO,
+CatalogueProduct,3,name,text,pg_catalog,text,NO,
+CatalogueProduct,4,sku,text,pg_catalog,text,NO,
+CatalogueProduct,5,description,text,pg_catalog,text,NO,
+CatalogueProduct,6,material,text,pg_catalog,text,YES,
+CatalogueProduct,7,colour,text,pg_catalog,text,YES,
+CatalogueProduct,8,finish,text,pg_catalog,text,YES,
+CatalogueProduct,9,dimensions,text,pg_catalog,text,YES,
+CatalogueProduct,10,availability,text,pg_catalog,text,YES,
+CatalogueProduct,11,supplier,text,pg_catalog,text,YES,
+CatalogueProduct,12,tags,jsonb,pg_catalog,jsonb,YES,
+CatalogueProduct,13,priceCents,integer,pg_catalog,int4,YES,
+CatalogueProduct,14,currency,text,pg_catalog,text,NO,'INR'::text
+CatalogueProduct,15,status,USER-DEFINED,public,PublicationStatus,NO,"'DRAFT'::""PublicationStatus"""
+CatalogueProduct,16,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+CatalogueProduct,17,updatedAt,timestamp without time zone,pg_catalog,timestamp,NO,
+CatalogueProductImage,1,id,text,pg_catalog,text,NO,
+CatalogueProductImage,2,productId,text,pg_catalog,text,NO,
+CatalogueProductImage,3,url,text,pg_catalog,text,NO,
+CatalogueProductImage,4,altText,text,pg_catalog,text,YES,
+CatalogueProductImage,5,sortOrder,integer,pg_catalog,int4,NO,0
+ChatMessage,1,id,text,pg_catalog,text,NO,
+ChatMessage,2,sessionId,text,pg_catalog,text,NO,
+ChatMessage,3,role,text,pg_catalog,text,NO,
+ChatMessage,4,content,text,pg_catalog,text,NO,
+ChatMessage,5,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+ChatSession,1,id,text,pg_catalog,text,NO,
+ChatSession,2,userId,text,pg_catalog,text,YES,
+ChatSession,3,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+ConsultationBooking,1,id,text,pg_catalog,text,NO,
+ConsultationBooking,2,userId,text,pg_catalog,text,YES,
+ConsultationBooking,3,projectId,text,pg_catalog,text,YES,
+ConsultationBooking,4,assignedAdminId,text,pg_catalog,text,YES,
+ConsultationBooking,5,name,text,pg_catalog,text,NO,
+ConsultationBooking,6,email,text,pg_catalog,text,NO,
+ConsultationBooking,7,phone,text,pg_catalog,text,NO,
+ConsultationBooking,8,preferredAt,timestamp without time zone,pg_catalog,timestamp,NO,
+ConsultationBooking,9,propertyType,text,pg_catalog,text,YES,
+ConsultationBooking,10,location,text,pg_catalog,text,YES,
+ConsultationBooking,11,notes,text,pg_catalog,text,YES,
+ConsultationBooking,12,status,USER-DEFINED,public,BookingStatus,NO,"'REQUESTED'::""BookingStatus"""
+ConsultationBooking,13,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+ConsultationBooking,14,updatedAt,timestamp without time zone,pg_catalog,timestamp,NO,
+CustomerProfile,1,id,text,pg_catalog,text,NO,
+CustomerProfile,2,userId,text,pg_catalog,text,NO,
+CustomerProfile,3,name,text,pg_catalog,text,YES,
+CustomerProfile,4,phone,text,pg_catalog,text,YES,
+CustomerProfile,5,location,text,pg_catalog,text,YES,
+CustomerProfile,6,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+CustomerProfile,7,updatedAt,timestamp without time zone,pg_catalog,timestamp,NO,
+DesignGeneration,1,id,text,pg_catalog,text,NO,
+DesignGeneration,2,analysisId,text,pg_catalog,text,NO,
+DesignGeneration,3,status,USER-DEFINED,public,JobStatus,NO,"'QUEUED'::""JobStatus"""
+DesignGeneration,4,provider,text,pg_catalog,text,YES,
+DesignGeneration,5,errorMessage,text,pg_catalog,text,YES,
+DesignGeneration,6,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+DesignGeneration,7,updatedAt,timestamp without time zone,pg_catalog,timestamp,NO,
+DesignGeneration,8,catalogueProductIds,jsonb,pg_catalog,jsonb,YES,
+DesignGeneration,9,conceptKey,text,pg_catalog,text,YES,
+DesignGeneration,10,progress,integer,pg_catalog,int4,NO,0
+DesignProduct,1,designId,text,pg_catalog,text,NO,
+DesignProduct,2,productId,text,pg_catalog,text,NO,
+DesignRevision,1,id,text,pg_catalog,text,NO,
+DesignRevision,2,sessionId,text,pg_catalog,text,NO,
+DesignRevision,3,designId,text,pg_catalog,text,YES,
+DesignRevision,4,prompt,text,pg_catalog,text,NO,
+DesignRevision,5,status,USER-DEFINED,public,JobStatus,NO,"'QUEUED'::""JobStatus"""
+DesignRevision,6,imageUrl,text,pg_catalog,text,YES,
+DesignRevision,7,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+DesignSession,1,id,text,pg_catalog,text,NO,
+DesignSession,2,userId,text,pg_catalog,text,NO,
+DesignSession,3,roomType,text,pg_catalog,text,NO,
+DesignSession,4,dimensions,jsonb,pg_catalog,jsonb,YES,
+DesignSession,5,style,text,pg_catalog,text,NO,
+DesignSession,6,budgetCents,integer,pg_catalog,int4,YES,
+DesignSession,7,colours,jsonb,pg_catalog,jsonb,YES,
+DesignSession,8,requirements,text,pg_catalog,text,YES,
+DesignSession,9,status,USER-DEFINED,public,JobStatus,NO,"'QUEUED'::""JobStatus"""
+DesignSession,10,consentAt,timestamp without time zone,pg_catalog,timestamp,NO,
+DesignSession,11,confirmedAt,timestamp without time zone,pg_catalog,timestamp,YES,
+DesignSession,12,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+DesignSession,13,updatedAt,timestamp without time zone,pg_catalog,timestamp,NO,
+Enquiry,1,id,text,pg_catalog,text,NO,
+Enquiry,2,userId,text,pg_catalog,text,YES,
+Enquiry,3,assignedAdminId,text,pg_catalog,text,YES,
+Enquiry,4,name,text,pg_catalog,text,NO,
+Enquiry,5,email,text,pg_catalog,text,NO,
+Enquiry,6,phone,text,pg_catalog,text,YES,
+Enquiry,7,message,text,pg_catalog,text,NO,
+Enquiry,8,source,text,pg_catalog,text,NO,'website'::text
+Enquiry,9,status,USER-DEFINED,public,EnquiryStatus,NO,"'NEW'::""EnquiryStatus"""
+Enquiry,10,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+Enquiry,11,updatedAt,timestamp without time zone,pg_catalog,timestamp,NO,
+GeneratedDesign,1,id,text,pg_catalog,text,NO,
+GeneratedDesign,2,generationId,text,pg_catalog,text,NO,
+GeneratedDesign,3,name,text,pg_catalog,text,NO,
+GeneratedDesign,4,description,text,pg_catalog,text,NO,
+GeneratedDesign,5,imageUrl,text,pg_catalog,text,YES,
+GeneratedDesign,6,isConceptual,boolean,pg_catalog,bool,NO,true
+GeneratedDesign,7,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+GeneratedDesign,8,budgetEstimateCents,integer,pg_catalog,int4,YES,
+GeneratedDesign,9,lighting,jsonb,pg_catalog,jsonb,YES,
+GeneratedDesign,10,materials,jsonb,pg_catalog,jsonb,YES,
+GeneratedDesign,11,suitableBecause,text,pg_catalog,text,YES,
+KnowledgeChunk,1,id,text,pg_catalog,text,NO,
+KnowledgeChunk,2,documentId,text,pg_catalog,text,NO,
+KnowledgeChunk,3,content,text,pg_catalog,text,NO,
+KnowledgeChunk,4,chunkIndex,integer,pg_catalog,int4,NO,
+KnowledgeChunk,5,embedding,USER-DEFINED,public,vector,YES,
+KnowledgeChunk,6,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+KnowledgeChunk,7,updatedAt,timestamp without time zone,pg_catalog,timestamp,NO,
+KnowledgeDocument,1,id,text,pg_catalog,text,NO,
+KnowledgeDocument,2,title,text,pg_catalog,text,NO,
+KnowledgeDocument,3,content,text,pg_catalog,text,NO,
+KnowledgeDocument,4,source,text,pg_catalog,text,NO,
+KnowledgeDocument,6,status,USER-DEFINED,public,PublicationStatus,NO,"'PUBLISHED'::""PublicationStatus"""
+KnowledgeDocument,7,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+KnowledgeDocument,8,updatedAt,timestamp without time zone,pg_catalog,timestamp,NO,
+Material,1,id,text,pg_catalog,text,NO,
+Material,2,name,text,pg_catalog,text,NO,
+Material,3,type,text,pg_catalog,text,NO,
+Material,4,description,text,pg_catalog,text,NO,
+Material,5,priceCents,integer,pg_catalog,int4,YES,
+Material,6,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+PricingPackage,1,id,text,pg_catalog,text,NO,
+PricingPackage,2,name,text,pg_catalog,text,NO,
+PricingPackage,3,description,text,pg_catalog,text,NO,
+PricingPackage,4,minPriceCents,integer,pg_catalog,int4,YES,
+PricingPackage,5,maxPriceCents,integer,pg_catalog,int4,YES,
+PricingPackage,6,currency,text,pg_catalog,text,NO,'INR'::text
+PricingPackage,7,status,USER-DEFINED,public,PublicationStatus,NO,"'PUBLISHED'::""PublicationStatus"""
+PricingPackage,8,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+Project,1,id,text,pg_catalog,text,NO,
+Project,2,name,text,pg_catalog,text,NO,
+Project,3,slug,text,pg_catalog,text,NO,
+Project,4,location,text,pg_catalog,text,NO,
+Project,5,propertyType,text,pg_catalog,text,NO,
+Project,6,area,text,pg_catalog,text,NO,
+Project,7,designStyle,text,pg_catalog,text,NO,
+Project,8,description,text,pg_catalog,text,NO,
+Project,9,roomDetails,jsonb,pg_catalog,jsonb,YES,
+Project,10,materials,jsonb,pg_catalog,jsonb,YES,
+Project,11,furniture,jsonb,pg_catalog,jsonb,YES,
+Project,12,status,USER-DEFINED,public,PublicationStatus,NO,"'DRAFT'::""PublicationStatus"""
+Project,13,coverImageUrl,text,pg_catalog,text,YES,
+Project,14,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+Project,15,updatedAt,timestamp without time zone,pg_catalog,timestamp,NO,
+ProjectMedia,1,id,text,pg_catalog,text,NO,
+ProjectMedia,2,projectId,text,pg_catalog,text,NO,
+ProjectMedia,3,kind,text,pg_catalog,text,NO,
+ProjectMedia,4,room,text,pg_catalog,text,YES,
+ProjectMedia,5,url,text,pg_catalog,text,NO,
+ProjectMedia,6,storageKey,text,pg_catalog,text,YES,
+ProjectMedia,7,altText,text,pg_catalog,text,YES,
+ProjectMedia,8,sortOrder,integer,pg_catalog,int4,NO,0
+RoomAnalysis,1,id,text,pg_catalog,text,NO,
+RoomAnalysis,2,roomUploadId,text,pg_catalog,text,NO,
+RoomAnalysis,3,status,USER-DEFINED,public,JobStatus,NO,"'QUEUED'::""JobStatus"""
+RoomAnalysis,4,roomType,text,pg_catalog,text,YES,
+RoomAnalysis,5,observations,jsonb,pg_catalog,jsonb,YES,
+RoomAnalysis,6,uncertainty,jsonb,pg_catalog,jsonb,YES,
+RoomAnalysis,7,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+RoomAnalysis,8,updatedAt,timestamp without time zone,pg_catalog,timestamp,NO,
+RoomAnalysis,9,sessionId,text,pg_catalog,text,YES,
+RoomUpload,1,id,text,pg_catalog,text,NO,
+RoomUpload,2,userId,text,pg_catalog,text,NO,
+RoomUpload,3,kind,USER-DEFINED,public,UploadKind,NO,
+RoomUpload,4,storageKey,text,pg_catalog,text,NO,
+RoomUpload,5,mimeType,text,pg_catalog,text,NO,
+RoomUpload,6,byteSize,integer,pg_catalog,int4,NO,
+RoomUpload,7,consentAt,timestamp without time zone,pg_catalog,timestamp,NO,
+RoomUpload,8,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+RoomUpload,9,sessionId,text,pg_catalog,text,YES,
+SavedDesign,1,id,text,pg_catalog,text,NO,
+SavedDesign,2,userId,text,pg_catalog,text,NO,
+SavedDesign,3,designId,text,pg_catalog,text,NO,
+SavedDesign,4,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+Service,1,id,text,pg_catalog,text,NO,
+Service,2,name,text,pg_catalog,text,NO,
+Service,3,slug,text,pg_catalog,text,NO,
+Service,4,description,text,pg_catalog,text,NO,
+Service,5,status,USER-DEFINED,public,PublicationStatus,NO,"'PUBLISHED'::""PublicationStatus"""
+Service,6,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+Service,7,updatedAt,timestamp without time zone,pg_catalog,timestamp,NO,
+Session,1,id,text,pg_catalog,text,NO,
+Session,2,userId,text,pg_catalog,text,NO,
+Session,3,tokenHash,text,pg_catalog,text,NO,
+Session,4,refreshTokenHash,text,pg_catalog,text,NO,
+Session,5,expiresAt,timestamp without time zone,pg_catalog,timestamp,NO,
+Session,6,refreshExpiresAt,timestamp without time zone,pg_catalog,timestamp,NO,
+Session,7,revokedAt,timestamp without time zone,pg_catalog,timestamp,YES,
+Session,8,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+Testimonial,1,id,text,pg_catalog,text,NO,
+Testimonial,2,customerName,text,pg_catalog,text,NO,
+Testimonial,3,quote,text,pg_catalog,text,NO,
+Testimonial,4,projectId,text,pg_catalog,text,YES,
+Testimonial,5,rating,integer,pg_catalog,int4,YES,
+Testimonial,6,status,USER-DEFINED,public,PublicationStatus,NO,"'DRAFT'::""PublicationStatus"""
+Testimonial,7,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+Testimonial,8,updatedAt,timestamp without time zone,pg_catalog,timestamp,NO,
+User,1,id,text,pg_catalog,text,NO,
+User,2,email,text,pg_catalog,text,NO,
+User,3,passwordHash,text,pg_catalog,text,NO,
+User,4,role,USER-DEFINED,public,UserRole,NO,"'CUSTOMER'::""UserRole"""
+User,5,createdAt,timestamp without time zone,pg_catalog,timestamp,NO,CURRENT_TIMESTAMP
+User,6,updatedAt,timestamp without time zone,pg_catalog,timestamp,NO,
+_CatalogueProductToMaterial,1,A,text,pg_catalog,text,NO,
+_CatalogueProductToMaterial,2,B,text,pg_catalog,text,NO,
+_ProjectToService,1,A,text,pg_catalog,text,NO,
+_ProjectToService,2,B,text,pg_catalog,text,NO,
+_prisma_migrations,1,id,character varying,pg_catalog,varchar,NO,
+_prisma_migrations,2,checksum,character varying,pg_catalog,varchar,NO,
+_prisma_migrations,3,finished_at,timestamp with time zone,pg_catalog,timestamptz,YES,
+_prisma_migrations,4,migration_name,character varying,pg_catalog,varchar,NO,
+_prisma_migrations,5,logs,text,pg_catalog,text,YES,
+_prisma_migrations,6,rolled_back_at,timestamp with time zone,pg_catalog,timestamptz,YES,
+_prisma_migrations,7,started_at,timestamp with time zone,pg_catalog,timestamptz,NO,now()
+_prisma_migrations,8,applied_steps_count,integer,pg_catalog,int4,NO,0

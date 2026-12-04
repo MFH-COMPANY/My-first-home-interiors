@@ -59,3 +59,7 @@ The Q06–Q19 exports in the DBA checklist must be supplied and compared field-b
 
 **PHASE 0 BLOCKED — LIVE DBA EVIDENCE NOT SUPPLIED**
 
+## Local verification update (2026-12-04)
+
+The local main database remains on the divergent pre-`0004` lineage plus the database-only timestamped migration. A clean tenant replay of `0001`–`0013` validated the local chain, but no main schema variance was applied. The six disposable index differences remain review items only.
+

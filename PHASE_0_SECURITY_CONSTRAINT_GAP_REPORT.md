@@ -54,3 +54,7 @@ No data-cleanup or backfill is approved by this report.
 
 **PHASE 0 BLOCKED — LIVE DBA EVIDENCE NOT SUPPLIED**
 
+## Local verification update (2026-12-04)
+
+Tenant isolation, cross-company IDOR denial, negative mapping checks, foreign-key-backed disposable replay, and backfill dry-run checks passed. The documented missing same-company database invariants remain approval-gated; no security constraint or ownership backfill was applied to main.
+
