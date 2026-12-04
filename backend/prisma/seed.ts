@@ -36,7 +36,7 @@ const rolePermissions: Record<string, string[]> = {
   CUSTOMER: [],
 };
 
-async function main() {
+export async function seedFoundation() {
   for (const name of categories) { const existing = await prisma.catalogueCategory.findFirst({ where: { companyId: null, name } }); if (!existing) await prisma.catalogueCategory.create({ data: { name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-') } }); }
   const furniture = await prisma.catalogueCategory.findFirstOrThrow({ where: { companyId: null, name: 'Sofas' } });
   await prisma.catalogueProduct.upsert({ where: { sku: 'SAMPLE-VERIFY-001' }, update: {}, create: { categoryId: furniture.id, name: 'SAMPLE — Owner verification required', sku: 'SAMPLE-VERIFY-001', description: 'Placeholder catalogue record. Replace with verified company product information before publishing.', status: 'DRAFT', tags: ['sample', 'unverified'] } });
@@ -51,4 +51,9 @@ async function main() {
     }
   }
 }
-main().finally(() => prisma.$disconnect());
+
+async function main() {
+  await seedFoundation();
+}
+
+if (require.main === module) main().finally(() => prisma.$disconnect());

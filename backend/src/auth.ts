@@ -25,6 +25,7 @@ export class AuthGuard implements CanActivate {
       if (!session) throw new UnauthorizedException('Session expired');
       request.user = session.user;
       request.sessionId = session.id;
+      request.companyId = payload.companyId;
       return true;
     } catch { throw new UnauthorizedException('Invalid authentication token'); }
   }
